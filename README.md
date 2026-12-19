@@ -6,7 +6,7 @@ No accounts. No OAuth tokens. No cloud uploads. No external CDNs.
 
 ## Live Demo
 
-Open [`docs/index.html`](./docs/index.html) directly in any browser (or serve it with GitHub Pages) to explore the synthetic `Alex Rivera / @alex-builds` 2026 showcase — complete with the interactive 7-chapter deck, Full Overview mode, local `wrapped.json` dropzone, and `1200×675` PNG export studio.
+Try the hosted demo at **[dkanord.github.io/git-wrapped](https://dkanord.github.io/git-wrapped/)** (source: **[github.com/DKAnord/git-wrapped](https://github.com/DKAnord/git-wrapped)**), or open [`docs/index.html`](./docs/index.html) directly in any browser to explore the synthetic `Alex Rivera / @alex-builds` 2026 showcase — complete with the interactive 7-chapter deck, Full Overview mode, local `wrapped.json` dropzone, and `1200×675` PNG export studio.
 
 To regenerate the demo locally:
 

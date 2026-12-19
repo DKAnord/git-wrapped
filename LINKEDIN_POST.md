@@ -19,4 +19,7 @@ One command to try the synthetic showcase:
 node bin/git-wrapped.mjs --demo --out ./git-wrapped-report
 ```
 
+- Live Demo: https://dkanord.github.io/git-wrapped/
+- GitHub Repo: https://github.com/DKAnord/git-wrapped
+
 #OpenSource #Git #DeveloperTools #NodeJS #PrivacyFirst #YearInReview
