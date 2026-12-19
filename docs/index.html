@@ -1,0 +1,2605 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Git Wrapped 2026 — Offline Story Deck</title>
+  <meta name="description" content="Self-contained offline Git Wrapped 2026 story deck and 1200x675 share card studio. Zero uploads, zero external dependencies.">
+  <style>
+/* styles/tokens.css */
+/* Nordic Obsidian + Warm Brass + Aurora Emerald Design Tokens */
+
+:root {
+  --bg: #0c0f0e;
+  --bg-deep: #080b0a;
+  --surface: #131715;
+  --surface-2: #191f1c;
+  --surface-hover: #212824;
+
+  --line: rgba(241, 237, 226, 0.10);
+  --line-strong: rgba(241, 237, 226, 0.22);
+  --line-brass: rgba(220, 169, 93, 0.42);
+  --line-emerald: rgba(69, 188, 141, 0.38);
+
+  --ink: #f1ede2;
+  --ink-muted: #b8b2a4;
+  --ink-dim: #928d81;
+  --ink-inverse: #0c0f0e;
+
+  --brass: #dca95d;
+  --brass-bright: #ecc480;
+  --brass-soft: rgba(220, 169, 93, 0.14);
+
+  --emerald: #45bc8d;
+  --emerald-bright: #67d6a9;
+  --emerald-soft: rgba(69, 188, 141, 0.14);
+
+  --copper: #d48263;
+  --copper-soft: rgba(212, 130, 99, 0.14);
+
+  --slate: #67b7dc;
+
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", serif;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --topbar-h: 62px;
+  --deckbar-h: 68px;
+  --max-w: 1200px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  scrollbar-color: rgba(220, 169, 93, 0.32) var(--bg-deep);
+  scrollbar-width: thin;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: clip;
+  position: relative;
+}
+
+::selection {
+  background: rgba(220, 169, 93, 0.30);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 300;
+  padding: 10px 16px;
+  background: var(--brass);
+  color: var(--ink-inverse);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: rgba(241, 237, 226, 0.08);
+  padding: 0.12em 0.38em;
+  border-radius: 5px;
+  color: var(--brass-bright);
+}
+
+/* styles/layout.css */
+/* Shell, Topbar, Story Deck Stage, Overview Mode & Print Layout */
+
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(60% 42% at 15% 4%, rgba(220, 169, 93, 0.10), transparent 70%),
+    radial-gradient(50% 40% at 88% 12%, rgba(69, 188, 141, 0.09), transparent 70%),
+    radial-gradient(45% 45% at 52% 96%, rgba(212, 130, 99, 0.05), transparent 75%);
+}
+
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  z-index: 100;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 0 22px;
+  background: rgba(12, 15, 14, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+}
+
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.step-dot {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: rgba(241, 237, 226, 0.05);
+  color: var(--ink-dim);
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+  white-space: nowrap;
+}
+
+.step-dot:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.step-dot.is-active {
+  background: var(--brass-soft);
+  border-color: var(--line-brass);
+  color: var(--brass-bright);
+}
+
+.step-dot.is-done {
+  border-color: var(--line-emerald);
+  color: var(--emerald-bright);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: rgba(241, 237, 226, 0.06);
+}
+
+.progress-rail-fill {
+  height: 100%;
+  width: 14.28%;
+  background: linear-gradient(90deg, var(--brass), var(--emerald));
+  transition: width 0.35s var(--ease-out);
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: calc(var(--topbar-h) + 28px) 24px calc(var(--deckbar-h) + 32px);
+}
+
+body.mode-story .chapter {
+  display: none;
+  animation: chapterEnter 0.38s var(--ease-out);
+}
+
+body.mode-story .chapter.is-active {
+  display: block;
+}
+
+body.mode-overview .chapter {
+  display: block;
+  margin-bottom: 52px;
+  padding-bottom: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+body.mode-overview .chapter:last-child {
+  border-bottom: 0;
+  margin-bottom: 16px;
+}
+
+body.mode-overview .deck-controls {
+  display: none;
+}
+
+body.mode-overview .stage {
+  padding-bottom: 64px;
+}
+
+@keyframes chapterEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.deck-controls {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--deckbar-h);
+  z-index: 100;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  background: rgba(12, 15, 14, 0.88);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+
+.deck-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.chapter-indicator {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--brass-bright);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-brass);
+  background: var(--brass-soft);
+}
+
+.chapter-name-hint {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-dim);
+  font-size: 0.78rem;
+}
+
+.deck-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.deck-nav-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 1024px) {
+  .topbar-progress {
+    display: none;
+  }
+  .topbar {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .btn-topbar .btn-label {
+    display: none;
+  }
+  .stage {
+    padding: calc(var(--topbar-h) + 18px) 14px calc(var(--deckbar-h) + 22px);
+  }
+  .deck-controls {
+    padding: 0 12px;
+    grid-template-columns: 1fr auto;
+  }
+  .deck-hint {
+    display: none;
+  }
+  .chapter-name-hint {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  .no-print,
+  .ambient-glow,
+  .tooltip {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #141816 !important;
+  }
+  .stage {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  .chapter {
+    display: block !important;
+    break-inside: avoid;
+    page-break-after: always;
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .chapter:last-child {
+    page-break-after: auto;
+  }
+  .panel,
+  .kpi-card,
+  .repo-card,
+  .day-row {
+    background: #f8f7f3 !important;
+    color: #141816 !important;
+    border-color: #d6d1c6 !important;
+  }
+}
+
+/* Overlays: JSON Loader Modal, Floating Tooltip & Toast */
+.loader-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 11, 10, 0.78);
+  backdrop-filter: blur(8px);
+}
+.loader-modal[hidden] { display: none; }
+.loader-dialog {
+  width: min(520px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+}
+.loader-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.loader-header h2 { margin: 0; font-family: var(--font-display); font-weight: 400; }
+.dropzone {
+  border: 1.5px dashed var(--line-brass);
+  border-radius: var(--radius-md);
+  padding: 26px 18px;
+  text-align: center;
+  background: rgba(220, 169, 93, 0.05);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.dropzone.is-dragover { background: rgba(69, 188, 141, 0.12); border-color: var(--emerald); }
+.dropzone-title { margin: 0 0 6px; font-weight: 600; }
+.dropzone-sub { margin: 0 0 14px; font-size: 0.84rem; color: var(--ink-muted); }
+.loader-status { min-height: 20px; margin: 10px 0 0; font-size: 0.82rem; color: var(--emerald-bright); }
+.loader-status.is-error { color: var(--copper); }
+.loader-footer { margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--ink-dim); }
+.tooltip {
+  position: fixed;
+  z-index: 250;
+  pointer-events: none;
+  max-width: 240px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-brass);
+  background: rgba(12, 15, 14, 0.96);
+  color: var(--ink);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  font-size: 0.78rem;
+}
+.tooltip-title { font-weight: 600; color: var(--brass-bright); margin-bottom: 2px; }
+.tooltip-body { color: var(--ink-muted); }
+.toast {
+  position: fixed;
+  bottom: calc(var(--deckbar-h) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 240;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-emerald);
+  background: var(--surface-2);
+  color: var(--emerald-bright);
+  font-size: 0.82rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* styles/components.css */
+/* Buttons, Editorial Typography, Cards, Repositories & Milestones */
+
+.btn-topbar, .btn-icon-only, .btn-nav, .btn-pill, .btn-text {
+  appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.18s var(--ease-out);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-topbar, .btn-icon-only {
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 0 11px;
+}
+.btn-icon-only { width: 34px; padding: 0; font-size: 1.15rem; }
+.btn-topbar:hover, .btn-icon-only:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+.btn-topbar[aria-pressed="true"] {
+  border-color: var(--line-brass);
+  background: var(--brass-soft);
+  color: var(--brass-bright);
+}
+
+.btn-nav {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+.btn-nav:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--line-brass); }
+.btn-nav:disabled { opacity: 0.36; cursor: not-allowed; }
+
+.btn-nav-primary, .btn-pill {
+  background: var(--brass);
+  color: var(--ink-inverse);
+  border: 1px solid var(--brass-bright);
+  font-weight: 600;
+}
+.btn-nav-primary:hover:not(:disabled), .btn-pill:hover { background: var(--brass-bright); }
+.btn-pill { height: 38px; padding: 0 16px; border-radius: var(--radius-pill); font-size: 0.86rem; }
+.btn-pill-secondary { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+.btn-pill-secondary:hover { background: var(--surface-hover); border-color: var(--line-emerald); }
+.btn-text {
+  background: transparent;
+  border: 0;
+  color: var(--brass-bright);
+  font-size: 0.84rem;
+  padding: 4px 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.chapter-head { margin-bottom: 24px; }
+.chapter-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+.chapter-lead { margin: 0; color: var(--ink-muted); max-width: 66ch; font-size: 0.98rem; }
+
+.hero-panel {
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-lg);
+  padding: clamp(24px, 4.5vw, 52px);
+  background:
+    radial-gradient(65% 80% at 90% 10%, rgba(69, 188, 141, 0.11), transparent 65%),
+    radial-gradient(50% 60% at 10% 0%, rgba(220, 169, 93, 0.13), transparent 70%),
+    var(--surface);
+}
+.hero-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(2.35rem, 6vw, 4.4rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+.hero-accent { color: var(--brass-bright); }
+.hero-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: rgba(241, 237, 226, 0.04);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+.badge-brass { border-color: var(--line-brass); background: var(--brass-soft); color: var(--brass-bright); }
+.badge-emerald { border-color: var(--line-emerald); background: var(--emerald-soft); color: var(--emerald-bright); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi-card {
+  background: rgba(12, 15, 14, 0.55);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  min-width: 0;
+}
+.kpi-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-dim); margin-bottom: 6px; }
+.kpi-value { font-family: var(--font-display); font-size: clamp(1.5rem, 2.8vw, 2.25rem); color: var(--ink); line-height: 1.1; }
+.kpi-sub { margin-top: 5px; font-size: 0.78rem; color: var(--ink-muted); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-asymmetric { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  min-width: 0;
+}
+.panel-title { margin: 0 0 4px; font-size: 0.96rem; font-weight: 600; color: var(--ink); }
+.panel-sub { margin: 0 0 14px; font-size: 0.82rem; color: var(--ink-dim); }
+
+.repo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.repo-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.repo-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.repo-name { margin: 0; font-family: var(--font-mono); font-size: 0.95rem; color: var(--ink); word-break: break-word; }
+.repo-share { font-family: var(--font-mono); font-size: 0.78rem; color: var(--brass-bright); white-space: nowrap; }
+.repo-stats { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 0.78rem; color: var(--ink-muted); }
+.delta-pos { color: var(--emerald-bright); }
+.delta-neg { color: var(--copper); }
+
+.milestone-list { display: grid; gap: 10px; }
+.milestone-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.milestone-date { font-family: var(--font-mono); font-size: 0.76rem; color: var(--brass); padding-top: 2px; white-space: nowrap; }
+.milestone-title { margin: 0 0 2px; font-size: 0.9rem; font-weight: 600; }
+.milestone-detail { margin: 0; font-size: 0.8rem; color: var(--ink-muted); }
+
+.error-banner {
+  padding: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--copper);
+  background: var(--copper-soft);
+  color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .kpi-grid, .repo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-asymmetric { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .grid-2, .repo-grid { grid-template-columns: 1fr; }
+  .panel { padding: 15px; }
+  .hero-panel { padding: 20px; }
+  .kpi-card { padding: 13px 14px; }
+}
+
+/* styles/charts.css */
+/* Pure SVG Charts, Heatmap, Language Bars, Archetype Scores & Day Lists */
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.svg-label {
+  fill: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.svg-label-strong {
+  fill: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.svg-grid {
+  stroke: rgba(241, 237, 226, 0.08);
+  stroke-width: 1;
+}
+
+.vel-bar {
+  cursor: pointer;
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+
+.vel-bar:hover,
+.vel-bar:focus-visible {
+  filter: brightness(1.16);
+}
+
+.heat-cell {
+  cursor: pointer;
+  transition: stroke 0.12s ease;
+}
+
+.heat-cell:hover,
+.heat-cell:focus-visible {
+  stroke: var(--brass-bright);
+  stroke-width: 1.4;
+}
+
+.heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.74rem;
+  color: var(--ink-dim);
+}
+
+.heat-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.bar-list {
+  display: grid;
+  gap: 11px;
+}
+
+.bar-row {
+  display: grid;
+  gap: 5px;
+}
+
+.bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.bar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.bar-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(241, 237, 226, 0.07);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s var(--ease-out);
+}
+
+.stacked-bar {
+  display: flex;
+  height: 18px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(241, 237, 226, 0.07);
+  gap: 2px;
+  margin-bottom: 16px;
+}
+
+.stacked-seg {
+  height: 100%;
+  min-width: 3px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.stacked-seg:hover {
+  filter: brightness(1.18);
+}
+
+.day-list {
+  display: grid;
+  gap: 8px;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.day-date {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+.day-note {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.day-count {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--emerald-bright);
+  white-space: nowrap;
+}
+
+.archetype-hero {
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  background:
+    radial-gradient(65% 75% at 100% 0%, rgba(220, 169, 93, 0.14), transparent 70%),
+    var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.archetype-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  font-weight: 400;
+  color: var(--brass-bright);
+}
+
+.archetype-tagline {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.archetype-rationale {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.trait-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sparkline-svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+}
+
+.streak-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.streak-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.streak-num {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: var(--emerald-bright);
+  line-height: 1.1;
+}
+
+.streak-lbl {
+  font-size: 0.72rem;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 520px) {
+  .streak-strip {
+    grid-template-columns: 1fr;
+  }
+  .day-row {
+    grid-template-columns: auto 1fr;
+  }
+  .day-count {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Chapter 7 Share Card Studio */
+.studio-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.canvas-frame {
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+#share-card-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.control-group { margin-bottom: 16px; }
+.control-label {
+  display: block;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+.text-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-deep);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-deep);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+.seg-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  height: 32px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.seg-btn.is-active {
+  background: var(--brass-soft);
+  color: var(--brass-bright);
+  box-shadow: inset 0 0 0 1px var(--line-brass);
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+.toggle-row input { width: 18px; height: 18px; accent-color: var(--emerald); }
+
+@media (max-width: 960px) {
+  .studio-layout { grid-template-columns: 1fr; }
+}
+  </style>
+</head>
+<body class="mode-story">
+  <a class="skip-link" href="#wrapped-stage">Skip to story deck</a>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <header class="topbar no-print" role="banner">
+    <div class="topbar-brand">
+      <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.4" opacity="0.45"/>
+        <path d="M7.5 16.5L11 10l3.2 4 2.3-6.5" stroke="#dca95d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="16.5" cy="7.5" r="2" fill="#45bc8d"/>
+      </svg>
+      <span class="brand-title">git-wrapped · 2026</span>
+    </div>
+
+    <nav class="topbar-progress" id="topbar-progress" role="tablist" aria-label="Story chapters"></nav>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn-topbar" id="load-json-btn" aria-label="Load wrapped.json file" title="Drop or select your own wrapped.json locally">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="btn-label">Load JSON</span>
+      </button>
+      <button type="button" class="btn-topbar" id="mode-toggle" aria-pressed="false" title="Toggle between Story Deck and Full Overview">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+          <rect x="3" y="10.5" width="18" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+          <rect x="3" y="17" width="12" height="3" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span class="btn-label" id="mode-toggle-label">Full Overview</span>
+      </button>
+      <button type="button" class="btn-icon-only" id="print-btn" aria-label="Print or save PDF" title="Print or save PDF">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <rect x="6" y="14" width="12" height="7" rx="1" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="progress-rail" aria-hidden="true">
+      <div class="progress-rail-fill" id="progress-rail-fill"></div>
+    </div>
+  </header>
+
+  <main id="wrapped-stage" class="stage" tabindex="-1">
+    <noscript>
+      <div class="error-banner">JavaScript is required to render the interactive Git Wrapped story deck and share card studio.</div>
+    </noscript>
+  </main>
+
+  <footer class="deck-controls no-print" id="deck-controls" aria-label="Chapter navigation">
+    <div class="deck-meta" aria-live="polite">
+      <span class="chapter-indicator tabular" id="chapter-indicator">1 / 7</span>
+      <span class="chapter-name-hint" id="chapter-name-hint">Opening Cover</span>
+    </div>
+
+    <div class="deck-hint" aria-hidden="true">
+      <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>Space</kbd>
+    </div>
+
+    <div class="deck-nav-btns">
+      <button type="button" class="btn-nav" id="prev-btn" aria-label="Previous chapter">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Prev</span>
+      </button>
+      <button type="button" class="btn-nav btn-nav-primary" id="next-btn" aria-label="Next chapter">
+        <span>Next</span>
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <div id="loader-modal" class="loader-modal no-print" hidden role="dialog" aria-modal="true" aria-labelledby="loader-title">
+    <div class="loader-dialog">
+      <div class="loader-header">
+        <div>
+          <p class="eyebrow">100% Local · Zero Upload</p>
+          <h2 id="loader-title">Load Your wrapped.json</h2>
+        </div>
+        <button type="button" class="btn-icon-only" id="loader-close" aria-label="Close loader">&times;</button>
+      </div>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop wrapped.json here or click to browse">
+        <p class="dropzone-title">Drop <code>wrapped.json</code> here</p>
+        <p class="dropzone-sub">Parsed strictly inside your browser tab. Nothing leaves your device.</p>
+        <span class="btn-pill">Choose File</span>
+        <input type="file" id="json-file-input" accept=".json,application/json" hidden>
+      </div>
+      <p class="loader-status" id="loader-status" role="status" aria-live="polite"></p>
+      <div class="loader-footer">
+        <span class="mono-hint">Tip: generate one with <code>npx git-wrapped --json-only</code></span>
+        <button type="button" class="btn-text" id="restore-demo-btn">Reset to Embedded Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="floating-tooltip" class="tooltip" role="tooltip" hidden></div>
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+
+  <script type="application/json" id="wrapped-data">{"meta":{"schemaVersion":"1.0.0","generatedAt":"2026-12-19T12:00:00.000Z","year":2026,"title":"Git Wrapped 2026","handle":"@alex-builds","authorScope":"Synthetic showcase · Alex Rivera","timezone":"UTC","anonymized":false,"sourceMode":"demo","repoCount":6},"totals":{"commits":761,"activeDays":315,"repos":6,"additions":56642,"deletions":26478,"netLines":30164,"netFilesChanged":2260,"releaseTags":6,"avgCommitsPerActiveDay":2.4,"peakHour":"23","peakWeekday":"Wed"},"monthly":[{"month":1,"label":"Jan","commits":42,"additions":2930,"deletions":1718,"activeDays":24},{"month":2,"label":"Feb","commits":49,"additions":3275,"deletions":1704,"activeDays":21},{"month":3,"label":"Mar","commits":64,"additions":4503,"deletions":2267,"activeDays":28},{"month":4,"label":"Apr","commits":58,"additions":4811,"deletions":1990,"activeDays":24},{"month":5,"label":"May","commits":72,"additions":5094,"deletions":2417,"activeDays":30},{"month":6,"label":"Jun","commits":66,"additions":5570,"deletions":2539,"activeDays":28},{"month":7,"label":"Jul","commits":48,"additions":3736,"deletions":1837,"activeDays":25},{"month":8,"label":"Aug","commits":53,"additions":4110,"deletions":1662,"activeDays":30},{"month":9,"label":"Sep","commits":88,"additions":5680,"deletions":2741,"activeDays":28},{"month":10,"label":"Oct","commits":96,"additions":7471,"deletions":3528,"activeDays":25},{"month":11,"label":"Nov","commits":68,"additions":5002,"deletions":2099,"activeDays":26},{"month":12,"label":"Dec","commits":57,"additions":4460,"deletions":1976,"activeDays":26}],"heatmap":[[6,5,0,0,0,0,0,0,0,5,4,4,3,0,6,4,4,2,4,7,8,12,13,14],[6,4,0,0,0,0,0,0,0,6,8,2,3,0,4,3,6,5,7,11,5,11,10,11],[3,4,0,0,0,0,0,0,0,3,6,7,2,0,11,9,4,8,2,10,15,15,14,14],[3,3,0,0,0,0,0,0,0,8,6,5,4,0,4,10,10,0,5,6,7,8,11,5],[7,3,0,0,0,0,0,0,0,3,8,8,3,0,1,10,5,5,6,8,10,8,17,19],[2,8,0,0,0,0,0,0,0,6,2,4,7,0,1,6,7,5,4,7,12,14,12,16],[5,3,0,0,0,0,0,0,0,3,7,5,4,0,5,3,5,9,5,7,9,10,10,12]],"heatmapMax":19,"calendar":{"2026-01-30":2,"2026-01-25":3,"2026-01-13":2,"2026-01-26":4,"2026-01-22":1,"2026-01-14":2,"2026-01-16":1,"2026-01-17":5,"2026-01-20":1,"2026-01-07":2,"2026-01-08":1,"2026-01-09":1,"2026-01-01":2,"2026-01-19":1,"2026-01-04":3,"2026-01-28":1,"2026-01-31":2,"2026-01-10":1,"2026-01-03":1,"2026-01-29":1,"2026-01-23":2,"2026-01-21":1,"2026-01-05":1,"2026-01-06":1,"2026-02-15":2,"2026-02-16":3,"2026-02-22":3,"2026-02-05":3,"2026-02-02":5,"2026-02-26":2,"2026-02-14":3,"2026-02-12":3,"2026-02-23":3,"2026-02-17":3,"2026-02-27":3,"2026-02-10":1,"2026-02-11":2,"2026-02-19":3,"2026-02-21":1,"2026-02-13":3,"2026-02-04":1,"2026-02-25":1,"2026-02-08":2,"2026-02-28":1,"2026-02-18":1,"2026-03-01":2,"2026-03-29":2,"2026-03-03":2,"2026-03-12":7,"2026-03-24":3,"2026-03-30":2,"2026-03-23":4,"2026-03-17":5,"2026-03-31":2,"2026-03-04":2,"2026-03-25":3,"2026-03-07":4,"2026-03-18":4,"2026-03-10":2,"2026-03-27":2,"2026-03-19":2,"2026-03-06":2,"2026-03-28":1,"2026-03-13":2,"2026-03-02":1,"2026-03-09":2,"2026-03-22":1,"2026-03-14":1,"2026-03-21":1,"2026-03-08":1,"2026-03-20":2,"2026-03-15":1,"2026-03-11":1,"2026-04-29":5,"2026-04-20":1,"2026-04-11":2,"2026-04-09":2,"2026-04-03":3,"2026-04-04":2,"2026-04-07":3,"2026-04-02":3,"2026-04-24":4,"2026-04-22":3,"2026-04-28":2,"2026-04-30":2,"2026-04-21":2,"2026-04-06":3,"2026-04-01":3,"2026-04-26":3,"2026-04-25":2,"2026-04-18":3,"2026-04-19":2,"2026-04-12":1,"2026-04-14":2,"2026-04-05":2,"2026-04-27":2,"2026-04-10":1,"2026-05-28":3,"2026-05-20":1,"2026-05-31":7,"2026-05-04":3,"2026-05-01":2,"2026-05-24":1,"2026-05-18":2,"2026-05-26":3,"2026-05-27":3,"2026-05-13":2,"2026-05-23":4,"2026-05-15":3,"2026-05-22":1,"2026-05-30":3,"2026-05-11":3,"2026-05-05":1,"2026-05-09":1,"2026-05-07":3,"2026-05-08":1,"2026-05-12":2,"2026-05-21":1,"2026-05-14":4,"2026-05-06":4,"2026-05-19":3,"2026-05-17":5,"2026-05-03":1,"2026-05-16":2,"2026-05-25":1,"2026-05-29":1,"2026-05-10":1,"2026-06-16":1,"2026-06-26":6,"2026-06-13":4,"2026-06-07":2,"2026-06-11":2,"2026-06-18":2,"2026-06-02":3,"2026-06-01":2,"2026-06-08":3,"2026-06-24":2,"2026-06-03":2,"2026-06-22":4,"2026-06-17":1,"2026-06-30":3,"2026-06-05":2,"2026-06-27":2,"2026-06-19":3,"2026-06-10":2,"2026-06-20":2,"2026-06-14":3,"2026-06-09":3,"2026-06-29":2,"2026-06-28":2,"2026-06-04":1,"2026-06-15":2,"2026-06-06":1,"2026-06-25":1,"2026-06-23":3,"2026-07-29":3,"2026-07-22":5,"2026-07-20":4,"2026-07-01":2,"2026-07-31":4,"2026-07-26":1,"2026-07-07":3,"2026-07-21":3,"2026-07-30":1,"2026-07-06":1,"2026-07-09":1,"2026-07-11":2,"2026-07-23":2,"2026-07-19":1,"2026-07-25":1,"2026-07-08":2,"2026-07-14":1,"2026-07-16":1,"2026-07-17":1,"2026-07-18":2,"2026-07-15":1,"2026-07-04":2,"2026-07-27":1,"2026-07-24":2,"2026-07-28":1,"2026-08-15":1,"2026-08-05":1,"2026-08-30":4,"2026-08-17":2,"2026-08-12":1,"2026-08-23":1,"2026-08-28":4,"2026-08-25":1,"2026-08-10":1,"2026-08-02":2,"2026-08-29":1,"2026-08-31":3,"2026-08-24":3,"2026-08-09":1,"2026-08-08":6,"2026-08-01":1,"2026-08-19":1,"2026-08-26":2,"2026-08-13":1,"2026-08-04":2,"2026-08-22":1,"2026-08-27":1,"2026-08-20":1,"2026-08-07":3,"2026-08-21":2,"2026-08-11":2,"2026-08-03":1,"2026-08-14":1,"2026-08-18":1,"2026-08-16":1,"2026-09-29":5,"2026-09-25":6,"2026-09-03":4,"2026-09-13":5,"2026-09-23":5,"2026-09-01":4,"2026-09-22":3,"2026-09-07":5,"2026-09-30":5,"2026-09-28":4,"2026-09-06":3,"2026-09-02":5,"2026-09-27":3,"2026-09-12":2,"2026-09-04":4,"2026-09-14":1,"2026-09-19":3,"2026-09-18":2,"2026-09-09":2,"2026-09-21":1,"2026-09-24":4,"2026-09-26":2,"2026-09-15":1,"2026-09-11":1,"2026-09-17":5,"2026-09-08":1,"2026-09-05":1,"2026-09-10":1,"2026-10-14":19,"2026-10-02":3,"2026-10-03":4,"2026-10-30":5,"2026-10-10":5,"2026-10-07":3,"2026-10-23":7,"2026-10-26":2,"2026-10-18":1,"2026-10-13":3,"2026-10-22":4,"2026-10-06":3,"2026-10-29":2,"2026-10-31":2,"2026-10-04":4,"2026-10-16":4,"2026-10-09":5,"2026-10-01":3,"2026-10-17":2,"2026-10-24":6,"2026-10-19":1,"2026-10-05":3,"2026-10-28":3,"2026-10-20":1,"2026-11-15":3,"2026-11-09":3,"2026-11-29":4,"2026-11-06":3,"2026-11-20":5,"2026-11-07":4,"2026-11-17":2,"2026-11-27":3,"2026-11-02":1,"2026-11-22":6,"2026-11-25":4,"2026-11-08":2,"2026-11-26":3,"2026-11-23":2,"2026-11-01":5,"2026-11-24":3,"2026-11-05":3,"2026-11-19":1,"2026-11-04":1,"2026-11-13":1,"2026-11-14":2,"2026-11-21":2,"2026-11-30":1,"2026-11-28":1,"2026-11-10":2,"2026-11-18":1,"2026-12-11":3,"2026-12-20":1,"2026-12-10":3,"2026-12-15":1,"2026-12-12":3,"2026-12-04":3,"2026-12-07":3,"2026-12-14":4,"2026-12-30":6,"2026-12-03":2,"2026-12-26":4,"2026-12-13":2,"2026-12-05":4,"2026-12-17":1,"2026-12-02":2,"2026-12-01":1,"2026-12-25":2,"2026-12-27":1,"2026-12-16":1,"2026-12-24":1,"2026-12-08":3,"2026-12-06":1,"2026-12-22":1,"2026-12-29":1,"2026-12-23":2,"2026-12-09":1,"2026-10-08":1},"streaks":{"longest":40,"longestStart":"2026-05-03","longestEnd":"2026-06-11","current":2,"currentStart":"2026-12-29","currentEnd":"2026-12-30","activeDays":315,"longestGapDays":3},"languages":[{"name":"TypeScript","color":"#5f9ea0","lines":26073,"touches":708,"sharePct":36.3},{"name":"Markdown","color":"#a4a196","lines":10954,"touches":290,"sharePct":15.3},{"name":"Python","color":"#45bc8d","lines":9182,"touches":216,"sharePct":12.8},{"name":"Rust","color":"#d48263","lines":5783,"touches":164,"sharePct":8.1},{"name":"Go","color":"#67b7dc","lines":5459,"touches":138,"sharePct":7.6},{"name":"CSS","color":"#b688d6","lines":4600,"touches":117,"sharePct":6.4},{"name":"JavaScript","color":"#dca95d","lines":3007,"touches":80,"sharePct":4.2},{"name":"Other","color":"#6f7772","lines":6674,"touches":200,"sharePct":9.3}],"workTypes":[{"key":"feat","label":"Features","color":"#dca95d","count":205,"pct":26.9},{"key":"fix","label":"Fixes","color":"#d48263","count":133,"pct":17.5},{"key":"refactor","label":"Refactors","color":"#45bc8d","count":132,"pct":17.3},{"key":"test","label":"Tests","color":"#67b7dc","count":115,"pct":15.1},{"key":"docs","label":"Docs","color":"#a4a196","count":89,"pct":11.7},{"key":"chore","label":"Chores","color":"#6f7772","count":87,"pct":11.4}],"repos":[{"name":"tempo-cli","commits":193,"sharePct":25.4,"additions":14676,"deletions":6169,"activeDays":149,"topLanguage":"TypeScript","releaseTags":1,"monthly":[14,10,21,13,18,14,16,12,22,21,19,13]},{"name":"lattice-orm","commits":146,"sharePct":19.2,"additions":9820,"deletions":4659,"activeDays":116,"topLanguage":"TypeScript","releaseTags":1,"monthly":[13,14,10,16,14,10,6,6,16,21,9,11]},{"name":"northstar-ui","commits":127,"sharePct":16.7,"additions":9907,"deletions":4486,"activeDays":106,"topLanguage":"TypeScript","releaseTags":1,"monthly":[4,6,8,5,12,15,12,12,17,14,14,8]},{"name":"pytrace-lite","commits":119,"sharePct":15.6,"additions":9797,"deletions":4435,"activeDays":97,"topLanguage":"Python","releaseTags":1,"monthly":[5,10,6,7,9,16,5,9,12,15,14,11]},{"name":"cargo-audit-kit","commits":89,"sharePct":11.7,"additions":5984,"deletions":3498,"activeDays":78,"topLanguage":"Rust","releaseTags":1,"monthly":[2,7,11,8,10,4,6,2,10,12,7,10]},{"name":"pulse-router","commits":87,"sharePct":11.4,"additions":6458,"deletions":3231,"activeDays":72,"topLanguage":"Go","releaseTags":1,"monthly":[4,2,8,9,9,7,3,12,11,13,5,4]}],"biggestDays":[{"date":"2026-10-14","commits":19,"additions":1203,"deletions":785,"repos":["cargo-audit-kit","lattice-orm","northstar-ui","pytrace-lite","tempo-cli"],"highlight":"refactor(graph): drop redundant clone calls"},{"date":"2026-10-23","commits":7,"additions":529,"deletions":325,"repos":["lattice-orm","northstar-ui","pulse-router","pytrace-lite"],"highlight":"fix(focus): trap keyboard focus in dialog"},{"date":"2026-03-12","commits":7,"additions":515,"deletions":254,"repos":["cargo-audit-kit","lattice-orm","northstar-ui","pytrace-lite","tempo-cli"],"highlight":"chore(bench): refresh 100k row fixture"},{"date":"2026-05-31","commits":7,"additions":552,"deletions":133,"repos":["cargo-audit-kit","lattice-orm","northstar-ui","tempo-cli"],"highlight":"feat(cli): add streaming table formatter"},{"date":"2026-09-25","commits":6,"additions":491,"deletions":216,"repos":["lattice-orm","northstar-ui","pulse-router","pytrace-lite","tempo-cli"],"highlight":"feat(diff): generate safe index drop plans"}],"milestones":[{"type":"tag","date":"2026-02-18","repo":"tempo-cli","title":"v1.4.0","detail":"Streaming tables and watch mode"},{"type":"burst","date":"2026-03-12","repo":"cargo-audit-kit","title":"7-commit peak day","detail":"chore(bench): refresh 100k row fixture"},{"type":"tag","date":"2026-04-27","repo":"lattice-orm","title":"v0.9.0","detail":"Lateral joins and rollback safety"},{"type":"tag","date":"2026-06-14","repo":"pytrace-lite","title":"v0.5.0","detail":"Zero-dependency NDJSON trace export"},{"type":"tag","date":"2026-08-09","repo":"northstar-ui","title":"v2.0.0","detail":"Editorial light palette and a11y pass"},{"type":"tag","date":"2026-10-14","repo":"cargo-audit-kit","title":"v1.1.0","detail":"Workspace lockfile offline scanning"},{"type":"burst","date":"2026-10-14","repo":"cargo-audit-kit","title":"19-commit peak day","detail":"refactor(graph): drop redundant clone calls"},{"type":"burst","date":"2026-10-23","repo":"lattice-orm","title":"7-commit peak day","detail":"fix(focus): trap keyboard focus in dialog"},{"type":"tag","date":"2026-11-29","repo":"pulse-router","title":"v1.3.2","detail":"Weighted canary splits and TLS drain"}],"archetype":{"id":"midnight-architect","name":"Midnight Architect","tagline":"Best ideas land when the inbox goes quiet.","color":"#dca95d","rationale":"42% of your commits landed between 21:00 and 03:59, turning quiet night hours into your highest-leverage shipping window.","traits":["42% late-night focus","23:00 peak hour","40d longest streak"],"scores":[{"id":"midnight-architect","name":"Midnight Architect","score":100,"color":"#dca95d"},{"id":"steady-craftsperson","name":"Steady Craftsperson","score":97,"color":"#8ab4b8"},{"id":"polyglot-builder","name":"Polyglot Builder","score":96,"color":"#64d2a5"},{"id":"refactor-surgeon","name":"Refactor Surgeon","score":74,"color":"#45bc8d"},{"id":"weekend-shipper","name":"Weekend Shipper","score":74,"color":"#d48263"},{"id":"dawn-sprinter","name":"Dawn Sprinter","score":12,"color":"#ebc27e"}]}}</script>
+  <script>
+/* js/loader.js */
+(function initLoader(global) {
+  "use strict";
+  const GW = (global.GW = global.GW || {});
+
+  function esc(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function fmtNum(n) {
+    const num = Number(n) || 0;
+    return Math.round(num).toLocaleString("en-US");
+  }
+
+  function fmtCompact(n) {
+    const num = Number(n) || 0;
+    const abs = Math.abs(num);
+    if (abs >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+    if (abs >= 1000) return `${(num / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+    return String(Math.round(num));
+  }
+
+  function fmtSignedCompact(n) {
+    const num = Number(n) || 0;
+    return num > 0 ? `+${fmtCompact(num)}` : fmtCompact(num);
+  }
+
+  function isPlainObject(v) {
+    return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+  }
+
+  function sanitizeText(v, maxLen = 140) {
+    return String(v ?? "")
+      .replace(/[\x00-\x1f\x7f]/g, " ")
+      .trim()
+      .slice(0, maxLen);
+  }
+
+  function normalizeReport(raw) {
+    if (!isPlainObject(raw)) {
+      throw new Error("Expected a JSON object matching the wrapped.json schema.");
+    }
+    if (!isPlainObject(raw.totals) || !Array.isArray(raw.monthly)) {
+      throw new Error("Missing required 'totals' or 'monthly' fields in wrapped.json.");
+    }
+
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthly = months.map((label, idx) => {
+      const m = raw.monthly[idx] || {};
+      return {
+        month: idx + 1,
+        label: sanitizeText(m.label || label, 8),
+        commits: Math.max(0, Number(m.commits) || 0),
+        additions: Math.max(0, Number(m.additions) || 0),
+        deletions: Math.max(0, Number(m.deletions) || 0),
+        activeDays: Math.max(0, Number(m.activeDays) || 0),
+      };
+    });
+
+    const heatmap = Array.from({ length: 7 }, (_, wd) => {
+      const row = Array.isArray(raw.heatmap) && Array.isArray(raw.heatmap[wd]) ? raw.heatmap[wd] : [];
+      return Array.from({ length: 24 }, (__, hr) => Math.max(0, Number(row[hr]) || 0));
+    });
+
+    let heatmapMax = Number(raw.heatmapMax) || 0;
+    if (!heatmapMax) {
+      for (const row of heatmap) {
+        for (const v of row) {
+          if (v > heatmapMax) heatmapMax = v;
+        }
+      }
+    }
+
+    const calendar = {};
+    if (isPlainObject(raw.calendar)) {
+      for (const [k, v] of Object.entries(raw.calendar)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k)) calendar[k] = Math.max(0, Number(v) || 0);
+      }
+    }
+
+    const meta = isPlainObject(raw.meta) ? raw.meta : {};
+    const streaks = isPlainObject(raw.streaks) ? raw.streaks : {};
+    const archetype = isPlainObject(raw.archetype) ? raw.archetype : {};
+
+    return {
+      meta: {
+        schemaVersion: sanitizeText(meta.schemaVersion || "1.0.0", 16),
+        generatedAt: sanitizeText(meta.generatedAt || "", 40),
+        year: Number(meta.year) || 2026,
+        title: sanitizeText(meta.title || `Git Wrapped ${Number(meta.year) || 2026}`, 80),
+        handle: sanitizeText(meta.handle || "@builder", 40),
+        authorScope: sanitizeText(meta.authorScope || "Local report", 80),
+        timezone: sanitizeText(meta.timezone || "UTC", 64),
+        anonymized: Boolean(meta.anonymized),
+        sourceMode: meta.sourceMode === "demo" ? "demo" : "local",
+        repoCount: Math.max(0, Number(meta.repoCount) || (Array.isArray(raw.repos) ? raw.repos.length : 0)),
+      },
+      totals: {
+        commits: Math.max(0, Number(raw.totals.commits) || 0),
+        activeDays: Math.max(0, Number(raw.totals.activeDays) || 0),
+        repos: Math.max(0, Number(raw.totals.repos) || 0),
+        additions: Math.max(0, Number(raw.totals.additions) || 0),
+        deletions: Math.max(0, Number(raw.totals.deletions) || 0),
+        netLines: Number(raw.totals.netLines) || 0,
+        netFilesChanged: Math.max(0, Number(raw.totals.netFilesChanged) || 0),
+        releaseTags: Math.max(0, Number(raw.totals.releaseTags) || 0),
+        avgCommitsPerActiveDay: Math.max(0, Number(raw.totals.avgCommitsPerActiveDay) || 0),
+        peakHour: sanitizeText(raw.totals.peakHour || "00", 4),
+        peakWeekday: sanitizeText(raw.totals.peakWeekday || "Mon", 10),
+      },
+      monthly,
+      heatmap,
+      heatmapMax,
+      calendar,
+      streaks: {
+        longest: Math.max(0, Number(streaks.longest) || 0),
+        longestStart: streaks.longestStart ? sanitizeText(streaks.longestStart, 12) : null,
+        longestEnd: streaks.longestEnd ? sanitizeText(streaks.longestEnd, 12) : null,
+        current: Math.max(0, Number(streaks.current) || 0),
+        currentStart: streaks.currentStart ? sanitizeText(streaks.currentStart, 12) : null,
+        currentEnd: streaks.currentEnd ? sanitizeText(streaks.currentEnd, 12) : null,
+        activeDays: Math.max(0, Number(streaks.activeDays) || 0),
+        longestGapDays: Math.max(0, Number(streaks.longestGapDays) || 0),
+      },
+      languages: (Array.isArray(raw.languages) ? raw.languages : []).slice(0, 10).map((l) => ({
+        name: sanitizeText(l.name || "Other", 24),
+        color: /^#[0-9a-fA-F]{6}$/.test(String(l.color || "")) ? l.color : "#dca95d",
+        lines: Math.max(0, Number(l.lines) || 0),
+        touches: Math.max(0, Number(l.touches) || 0),
+        sharePct: Math.max(0, Number(l.sharePct) || 0),
+      })),
+      workTypes: (Array.isArray(raw.workTypes) ? raw.workTypes : []).slice(0, 8).map((w) => ({
+        key: sanitizeText(w.key || "chore", 16),
+        label: sanitizeText(w.label || "Chores", 24),
+        color: /^#[0-9a-fA-F]{6}$/.test(String(w.color || "")) ? w.color : "#6f7772",
+        count: Math.max(0, Number(w.count) || 0),
+        pct: Math.max(0, Number(w.pct) || 0),
+      })),
+      repos: (Array.isArray(raw.repos) ? raw.repos : []).slice(0, 30).map((r) => ({
+        name: sanitizeText(r.name || "repository", 64),
+        commits: Math.max(0, Number(r.commits) || 0),
+        sharePct: Math.max(0, Number(r.sharePct) || 0),
+        additions: Math.max(0, Number(r.additions) || 0),
+        deletions: Math.max(0, Number(r.deletions) || 0),
+        activeDays: Math.max(0, Number(r.activeDays) || 0),
+        topLanguage: sanitizeText(r.topLanguage || "Mixed", 24),
+        releaseTags: Math.max(0, Number(r.releaseTags) || 0),
+        monthly: Array.from({ length: 12 }, (_, i) => Math.max(0, Number(r.monthly?.[i]) || 0)),
+      })),
+      biggestDays: (Array.isArray(raw.biggestDays) ? raw.biggestDays : []).slice(0, 8).map((d) => ({
+        date: sanitizeText(d.date || "", 12),
+        commits: Math.max(0, Number(d.commits) || 0),
+        additions: Math.max(0, Number(d.additions) || 0),
+        deletions: Math.max(0, Number(d.deletions) || 0),
+        repos: (Array.isArray(d.repos) ? d.repos : []).slice(0, 6).map((n) => sanitizeText(n, 48)),
+        highlight: sanitizeText(d.highlight || "", 110),
+      })),
+      milestones: (Array.isArray(raw.milestones) ? raw.milestones : []).slice(0, 14).map((m) => ({
+        type: m.type === "burst" ? "burst" : "tag",
+        date: sanitizeText(m.date || "", 12),
+        repo: sanitizeText(m.repo || "", 48),
+        title: sanitizeText(m.title || "", 64),
+        detail: sanitizeText(m.detail || "", 120),
+      })),
+      archetype: {
+        id: sanitizeText(archetype.id || "steady-craftsperson", 32),
+        name: sanitizeText(archetype.name || "Steady Craftsperson", 40),
+        tagline: sanitizeText(archetype.tagline || "Consistent craft, commit by commit.", 120),
+        color: /^#[0-9a-fA-F]{6}$/.test(String(archetype.color || "")) ? archetype.color : "#dca95d",
+        rationale: sanitizeText(archetype.rationale || "Calculated from your local commit rhythm and work mix.", 220),
+        traits: (Array.isArray(archetype.traits) ? archetype.traits : []).slice(0, 5).map((t) => sanitizeText(t, 40)),
+        scores: (Array.isArray(archetype.scores) ? archetype.scores : []).slice(0, 6).map((s) => ({
+          id: sanitizeText(s.id || "", 32),
+          name: sanitizeText(s.name || "", 32),
+          score: Math.max(0, Math.min(100, Number(s.score) || 0)),
+          color: /^#[0-9a-fA-F]{6}$/.test(String(s.color || "")) ? s.color : "#dca95d",
+        })),
+      },
+    };
+  }
+
+  function readEmbeddedReport() {
+    const node = document.getElementById("wrapped-data");
+    if (!node) throw new Error("Embedded wrapped-data payload not found.");
+    return normalizeReport(JSON.parse(node.textContent || "{}"));
+  }
+
+  function bindLoaderModal({ onLoad, onReset }) {
+    const modal = document.getElementById("loader-modal");
+    const openBtn = document.getElementById("load-json-btn");
+    const closeBtn = document.getElementById("loader-close");
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("json-file-input");
+    const status = document.getElementById("loader-status");
+    const resetBtn = document.getElementById("restore-demo-btn");
+
+    const setStatus = (msg, isErr) => {
+      status.textContent = msg || "";
+      status.classList.toggle("is-error", Boolean(isErr));
+    };
+
+    const open = () => {
+      setStatus("", false);
+      modal.hidden = false;
+      dropzone.focus();
+    };
+    const close = () => {
+      modal.hidden = true;
+    };
+
+    const handleFile = (file) => {
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) {
+        setStatus("File exceeds 15 MB local safety limit.", true);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const normalized = normalizeReport(parsed);
+          onLoad(normalized, file.name);
+          close();
+        } catch (err) {
+          setStatus(`Could not load file: ${err.message}`, true);
+        }
+      };
+      reader.onerror = () => setStatus("Browser failed to read file.", true);
+      reader.readAsText(file);
+    };
+
+    openBtn.addEventListener("click", open);
+    closeBtn.addEventListener("click", close);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.hidden) close();
+    });
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener("change", () => {
+      handleFile(fileInput.files?.[0]);
+      fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("is-dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("is-dragover");
+      });
+    });
+    dropzone.addEventListener("drop", (e) => {
+      handleFile(e.dataTransfer?.files?.[0]);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      onReset();
+      close();
+    });
+
+    return { open, close };
+  }
+
+  GW.loader = { esc, fmtNum, fmtCompact, fmtSignedCompact, normalizeReport, readEmbeddedReport, bindLoaderModal };
+})(window);
+
+/* js/charts.js */
+(function initCharts(global) {
+  "use strict";
+  const GW = (global.GW = global.GW || {});
+  const { esc, fmtNum, fmtCompact } = GW.loader;
+
+  function renderVelocityChart(monthly) {
+    const W = 680;
+    const H = 250;
+    const padL = 42;
+    const padR = 16;
+    const padT = 22;
+    const padB = 34;
+    const innerW = W - padL - padR;
+    const innerH = H - padT - padB;
+    const maxVal = Math.max(1, ...monthly.map((m) => m.commits));
+    const peakIdx = monthly.reduce((best, m, i) => (m.commits > monthly[best].commits ? i : best), 0);
+
+    const step = innerW / 12;
+    const barW = Math.min(34, step * 0.62);
+
+    const gridLines = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const y = padT + innerH * (1 - t);
+      const val = Math.round(maxVal * t);
+      return `
+        <line class="svg-grid" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"/>
+        <text class="svg-label" x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${val}</text>
+      `;
+    }).join("");
+
+    const pts = [];
+    const bars = monthly.map((m, i) => {
+      const h = (m.commits / maxVal) * innerH;
+      const cx = padL + step * i + step / 2;
+      const x = cx - barW / 2;
+      const y = padT + innerH - h;
+      pts.push(`${cx.toFixed(1)},${y.toFixed(1)}`);
+      const isPeak = i === peakIdx && m.commits > 0;
+      const fill = isPeak ? "#dca95d" : "url(#barGrad)";
+      const tipBody = `${fmtNum(m.commits)} commits · ${fmtNum(m.activeDays)} active days · +${fmtCompact(m.additions)} / -${fmtCompact(m.deletions)}`;
+      return `
+        <rect class="vel-bar" tabindex="0" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" rx="5" fill="${fill}"
+          data-tip-title="${esc(m.label)} (${isPeak ? "Peak Month" : "Velocity"})" data-tip-body="${esc(tipBody)}"/>
+        ${isPeak ? `<text class="svg-label-strong" x="${cx.toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" fill="#ecc480">${m.commits}</text>` : ""}
+        <text class="svg-label" x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle">${esc(m.label)}</text>
+      `;
+    }).join("");
+
+    const linePath = pts.length ? `M ${pts.join(" L ")}` : "";
+    return `
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly commit velocity bar chart">
+        <defs>
+          <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#45bc8d" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#45bc8d" stop-opacity="0.32"/>
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        ${bars}
+        ${linePath ? `<path d="${linePath}" fill="none" stroke="rgba(236,196,128,0.52)" stroke-width="1.6" stroke-dasharray="3 3" pointer-events="none"/>` : ""}
+      </svg>
+    `;
+  }
+
+  function heatColor(value, maxVal) {
+    if (!value || maxVal <= 0) return "rgba(241, 237, 226, 0.05)";
+    const ratio = value / maxVal;
+    if (ratio < 0.22) return "rgba(69, 188, 141, 0.25)";
+    if (ratio < 0.45) return "rgba(69, 188, 141, 0.55)";
+    if (ratio < 0.72) return "rgba(220, 169, 93, 0.65)";
+    return "#ecc480";
+  }
+
+  function renderHeatmap(heatmap, maxVal) {
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const cellW = 24;
+    const cellH = 22;
+    const gap = 4;
+    const padL = 38;
+    const padT = 22;
+    const W = padL + 24 * (cellW + gap);
+    const H = padT + 7 * (cellH + gap) + 6;
+
+    const hourLabels = [0, 3, 6, 9, 12, 15, 18, 21].map((h) => {
+      const x = padL + h * (cellW + gap) + cellW / 2;
+      return `<text class="svg-label" x="${x}" y="14" text-anchor="middle">${String(h).padStart(2, "0")}</text>`;
+    }).join("");
+
+    const rows = days.map((day, d) => {
+      const y = padT + d * (cellH + gap);
+      const cells = Array.from({ length: 24 }, (_, h) => {
+        const val = heatmap[d]?.[h] || 0;
+        const x = padL + h * (cellW + gap);
+        const title = `${day} ${String(h).padStart(2, "0")}:00`;
+        const body = val === 1 ? "1 commit" : `${fmtNum(val)} commits`;
+        return `<rect class="heat-cell" tabindex="0" x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="4" fill="${heatColor(val, maxVal)}" data-tip-title="${esc(title)}" data-tip-body="${esc(body)}"/>`;
+      }).join("");
+      return `<text class="svg-label" x="${padL - 8}" y="${y + cellH / 2 + 4}" text-anchor="end">${day}</text>${cells}`;
+    }).join("");
+
+    return `
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="7 by 24 day and hour commit rhythm heatmap">
+        ${hourLabels}
+        ${rows}
+      </svg>
+      <div class="heat-legend" aria-hidden="true">
+        <span>Less</span>
+        <span class="heat-swatch" style="background: rgba(241,237,226,0.05)"></span>
+        <span class="heat-swatch" style="background: rgba(69,188,141,0.25)"></span>
+        <span class="heat-swatch" style="background: rgba(69,188,141,0.55)"></span>
+        <span class="heat-swatch" style="background: rgba(220,169,93,0.65)"></span>
+        <span class="heat-swatch" style="background: #ecc480"></span>
+        <span>More</span>
+      </div>
+    `;
+  }
+
+  function renderCalendarRibbon(calendar, year) {
+    const start = Date.UTC(year, 0, 1);
+    const startDay = (new Date(start).getUTCDay() + 6) % 7; // Mon=0
+    const end = Date.UTC(year, 11, 31);
+    const totalDays = Math.floor((end - start) / 86400000) + 1;
+    const vals = Object.values(calendar || {});
+    const maxDay = Math.max(1, ...vals);
+
+    const cell = 10;
+    const gap = 3;
+    const weeks = Math.ceil((totalDays + startDay) / 7);
+    const W = weeks * (cell + gap) + 4;
+    const H = 7 * (cell + gap) + 4;
+
+    let rects = "";
+    for (let i = 0; i < totalDays; i += 1) {
+      const dt = new Date(start + i * 86400000);
+      const key = dt.toISOString().slice(0, 10);
+      const count = calendar[key] || 0;
+      const pos = i + startDay;
+      const col = Math.floor(pos / 7);
+      const row = pos % 7;
+      const x = 2 + col * (cell + gap);
+      const y = 2 + row * (cell + gap);
+      rects += `<rect class="heat-cell" x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${heatColor(count, maxDay)}" data-tip-title="${esc(key)}" data-tip-body="${count} commit${count === 1 ? "" : "s"}"/>`;
+    }
+
+    return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${year} daily contribution calendar">${rects}</svg>`;
+  }
+
+  function renderLanguageBars(languages) {
+    if (!languages.length) {
+      return `<p class="panel-sub">No source-language file extensions recorded in this window.</p>`;
+    }
+    const items = languages.map((lang) => `
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name"><span class="bar-dot" style="background:${esc(lang.color)}"></span>${esc(lang.name)}</span>
+          <span class="mono" style="color:var(--ink-muted);font-size:0.8rem">${lang.sharePct.toFixed(1)}% · ${fmtCompact(lang.lines)} lines</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, lang.sharePct)}%;background:${esc(lang.color)}"></div></div>
+      </div>
+    `).join("");
+    return `<div class="bar-list">${items}</div>`;
+  }
+
+  function renderWorkTypeMix(workTypes) {
+    const active = workTypes.filter((w) => w.count > 0);
+    if (!active.length) {
+      return `<p class="panel-sub">No commit classifications available.</p>`;
+    }
+    const segments = active.map((w) => `
+      <div class="stacked-seg" style="width:${w.pct}%;background:${esc(w.color)}"
+        data-tip-title="${esc(w.label)}" data-tip-body="${fmtNum(w.count)} commits (${w.pct.toFixed(1)}%)"></div>
+    `).join("");
+
+    const legend = workTypes.map((w) => `
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name"><span class="bar-dot" style="background:${esc(w.color)}"></span>${esc(w.label)}</span>
+          <span class="mono" style="color:var(--ink-muted);font-size:0.8rem">${fmtNum(w.count)} · ${w.pct.toFixed(1)}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${w.pct}%;background:${esc(w.color)}"></div></div>
+      </div>
+    `).join("");
+
+    return `<div class="stacked-bar" role="img" aria-label="Commit work type distribution">${segments}</div><div class="bar-list">${legend}</div>`;
+  }
+
+  function renderRepoSparkline(monthlyCounts, color = "#45bc8d") {
+    const counts = Array.isArray(monthlyCounts) ? monthlyCounts : Array(12).fill(0);
+    const maxVal = Math.max(1, ...counts);
+    const W = 240;
+    const H = 36;
+    const step = W / 11;
+    const pts = counts.map((v, i) => `${(i * step).toFixed(1)},${(H - 4 - (v / maxVal) * (H - 10)).toFixed(1)}`);
+    const area = `M 0,${H} L ${pts.join(" L ")} L ${W},${H} Z`;
+    return `
+      <svg class="sparkline-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${area}" fill="${color}" fill-opacity="0.16"/>
+        <path d="M ${pts.join(" L ")}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `;
+  }
+
+  function renderArchetypeScores(scores) {
+    return `<div class="bar-list">${scores.map((s) => `
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name"><span class="bar-dot" style="background:${esc(s.color)}"></span>${esc(s.name)}</span>
+          <span class="mono" style="color:var(--ink-muted);font-size:0.8rem">${s.score}/100</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(3, s.score)}%;background:${esc(s.color)}"></div></div>
+      </div>
+    `).join("")}</div>`;
+  }
+
+  function attachTooltips(root) {
+    const tip = document.getElementById("floating-tooltip");
+    if (!tip || !root) return;
+
+    const show = (target, x, y) => {
+      const title = target.getAttribute("data-tip-title");
+      const body = target.getAttribute("data-tip-body");
+      if (!title && !body) return;
+      tip.innerHTML = `<div class="tooltip-title">${esc(title || "")}</div><div class="tooltip-body">${esc(body || "")}</div>`;
+      tip.hidden = false;
+      const rect = tip.getBoundingClientRect();
+      const left = Math.max(10, Math.min(global.innerWidth - rect.width - 10, x + 14));
+      const top = Math.max(10, Math.min(global.innerHeight - rect.height - 10, y - rect.height - 12));
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    };
+
+    const hide = () => {
+      tip.hidden = true;
+    };
+
+    root.addEventListener("pointermove", (e) => {
+      const el = e.target.closest("[data-tip-title]");
+      if (!el) { hide(); return; }
+      show(el, e.clientX, e.clientY);
+    });
+    root.addEventListener("pointerleave", hide);
+    root.addEventListener("focusin", (e) => {
+      const el = e.target.closest("[data-tip-title]");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      show(el, r.left + r.width / 2, r.top);
+    });
+    root.addEventListener("focusout", hide);
+  }
+
+  GW.charts = {
+    renderVelocityChart,
+    renderHeatmap,
+    renderCalendarRibbon,
+    renderLanguageBars,
+    renderWorkTypeMix,
+    renderRepoSparkline,
+    renderArchetypeScores,
+    attachTooltips,
+  };
+})(window);
+
+/* js/card.js */
+(function initCard(global) {
+  "use strict";
+  const GW = (global.GW = global.GW || {});
+  const { fmtNum } = GW.loader;
+
+  const THEMES = {
+    dark: {
+      bgTop: "#090b0a",
+      bgBottom: "#121714",
+      glowBrass: "rgba(220, 169, 93, 0.22)",
+      glowEmerald: "rgba(69, 188, 141, 0.18)",
+      cardBg: "rgba(19, 23, 21, 0.90)",
+      line: "rgba(241, 237, 226, 0.12)",
+      lineAccent: "rgba(220, 169, 93, 0.55)",
+      ink: "#f1ede2",
+      muted: "#b8b2a4",
+      dim: "#8f8a7d",
+      brass: "#dca95d",
+      brassBright: "#ecc480",
+      emerald: "#45bc8d",
+      emeraldSoft: "rgba(69, 188, 141, 0.16)",
+      brassSoft: "rgba(220, 169, 93, 0.16)",
+      tileBg: "rgba(12, 15, 14, 0.65)",
+      barTrack: "rgba(241, 237, 226, 0.10)",
+    },
+    light: {
+      bgTop: "#f5f1e7",
+      bgBottom: "#e9e2d3",
+      glowBrass: "rgba(181, 128, 42, 0.14)",
+      glowEmerald: "rgba(28, 124, 87, 0.12)",
+      cardBg: "rgba(255, 252, 245, 0.92)",
+      line: "rgba(20, 25, 23, 0.12)",
+      lineAccent: "rgba(154, 108, 39, 0.50)",
+      ink: "#151a17",
+      muted: "#4d524c",
+      dim: "#6c7069",
+      brass: "#9a6c27",
+      brassBright: "#855a1c",
+      emerald: "#1c7c57",
+      emeraldSoft: "rgba(28, 124, 87, 0.12)",
+      brassSoft: "rgba(154, 108, 39, 0.12)",
+      tileBg: "rgba(235, 228, 212, 0.55)",
+      barTrack: "rgba(20, 25, 23, 0.10)",
+    },
+  };
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function truncate(ctx, text, maxW) {
+    const str = String(text || "");
+    if (ctx.measureText(str).width <= maxW) return str;
+    let out = str;
+    while (out.length > 1 && ctx.measureText(`${out}...`).width > maxW) {
+      out = out.slice(0, -1);
+    }
+    return `${out}...`;
+  }
+
+  function drawShareCard(canvas, report, options) {
+    const ctx = canvas.getContext("2d");
+    const W = 1200;
+    const H = 675;
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
+
+    const theme = THEMES[options.theme === "light" ? "light" : "dark"];
+    const hideRepos = Boolean(options.hideRepos);
+    const displayHandle = (options.handle || report.meta.handle || "@builder").trim() || "@builder";
+
+    // Backdrop gradient + ambient glows
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, theme.bgTop);
+    bg.addColorStop(1, theme.bgBottom);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const g1 = ctx.createRadialGradient(180, 90, 20, 180, 90, 520);
+    g1.addColorStop(0, theme.glowBrass);
+    g1.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(1040, 560, 20, 1040, 560, 480);
+    g2.addColorStop(0, theme.glowEmerald);
+    g2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle dot grid
+    ctx.fillStyle = theme.line;
+    for (let x = 44; x < W; x += 48) {
+      for (let y = 44; y < H; y += 48) {
+        ctx.fillRect(x, y, 1.5, 1.5);
+      }
+    }
+
+    // Main frame card
+    roundRect(ctx, 42, 38, W - 84, H - 76, 22);
+    ctx.fillStyle = theme.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = theme.lineAccent;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Header row
+    ctx.fillStyle = theme.brass;
+    ctx.font = '600 14px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(`GIT WRAPPED · ${report.meta.year}`, 84, 96);
+
+    if (hideRepos) {
+      roundRect(ctx, 900, 74, 214, 32, 16);
+      ctx.fillStyle = theme.emeraldSoft;
+      ctx.fill();
+      ctx.strokeStyle = theme.emerald;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = theme.emerald;
+      ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText("PRIVACY MODE ACTIVE", 1007, 94);
+      ctx.textAlign = "left";
+    } else {
+      ctx.fillStyle = theme.dim;
+      ctx.font = '500 14px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.textAlign = "right";
+      ctx.fillText(`${report.totals.repos} repos · ${report.meta.timezone}`, 1116, 96);
+      ctx.textAlign = "left";
+    }
+
+    // Title + Handle + Archetype pill
+    ctx.fillStyle = theme.ink;
+    ctx.font = '400 58px Georgia, "Palatino Linotype", serif';
+    ctx.fillText(truncate(ctx, displayHandle, 760), 84, 166);
+
+    ctx.fillStyle = theme.muted;
+    ctx.font = '400 21px ui-sans-serif, -apple-system, "Segoe UI", sans-serif';
+    ctx.fillText(`${report.archetype.tagline}`, 84, 206);
+
+    const pillLabel = `ARCHETYPE · ${report.archetype.name.toUpperCase()}`;
+    ctx.font = '600 13px ui-monospace, "SF Mono", Menlo, monospace';
+    const pillW = Math.min(460, ctx.measureText(pillLabel).width + 36);
+    roundRect(ctx, 84, 226, pillW, 34, 17);
+    ctx.fillStyle = theme.brassSoft;
+    ctx.fill();
+    ctx.strokeStyle = theme.lineAccent;
+    ctx.stroke();
+    ctx.fillStyle = theme.brassBright;
+    ctx.fillText(pillLabel, 102, 248);
+
+    // 4 KPI Tiles
+    const peakMonth = report.monthly.reduce((b, m) => (m.commits > b.commits ? m : b), report.monthly[0] || { label: "Jan", commits: 0 });
+    const kpis = [
+      { label: "COMMITS", value: fmtNum(report.totals.commits), sub: `${report.totals.avgCommitsPerActiveDay}/active day` },
+      { label: "ACTIVE DAYS", value: fmtNum(report.totals.activeDays), sub: `Peak ${report.totals.peakWeekday} ${report.totals.peakHour}:00` },
+      { label: "LONGEST STREAK", value: `${report.streaks.longest}d`, sub: `${report.totals.releaseTags} release tags` },
+      { label: "PEAK MONTH", value: peakMonth.label, sub: `${fmtNum(peakMonth.commits)} commits` },
+    ];
+    const tileW = 246;
+    const tileGap = 16;
+    kpis.forEach((k, idx) => {
+      const tx = 84 + idx * (tileW + tileGap);
+      const ty = 286;
+      roundRect(ctx, tx, ty, tileW, 110, 14);
+      ctx.fillStyle = theme.tileBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.line;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = theme.dim;
+      ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.fillText(k.label, tx + 20, ty + 30);
+
+      ctx.fillStyle = idx === 0 ? theme.brassBright : theme.ink;
+      ctx.font = '400 38px Georgia, "Palatino Linotype", serif';
+      ctx.fillText(k.value, tx + 20, ty + 74);
+
+      ctx.fillStyle = theme.muted;
+      ctx.font = '400 14px ui-sans-serif, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillText(k.sub, tx + 20, ty + 96);
+    });
+
+    // Bottom Left: Top Languages
+    ctx.fillStyle = theme.dim;
+    ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText("TOP LANGUAGES", 84, 434);
+    const langs = report.languages.slice(0, 3);
+    langs.forEach((lang, idx) => {
+      const y = 462 + idx * 38;
+      ctx.fillStyle = theme.ink;
+      ctx.font = '500 15px ui-sans-serif, -apple-system, "Segoe UI", sans-serif';
+      ctx.fillText(lang.name, 84, y);
+      ctx.fillStyle = theme.muted;
+      ctx.font = '500 13px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.textAlign = "right";
+      ctx.fillText(`${lang.sharePct.toFixed(1)}%`, 420, y);
+      ctx.textAlign = "left";
+      roundRect(ctx, 84, y + 8, 336, 9, 4.5);
+      ctx.fillStyle = theme.barTrack;
+      ctx.fill();
+      roundRect(ctx, 84, y + 8, Math.max(8, (336 * Math.min(100, lang.sharePct)) / 100), 9, 4.5);
+      ctx.fillStyle = lang.color || theme.emerald;
+      ctx.fill();
+    });
+
+    // Bottom Middle: Top Repositories (respects privacy toggle)
+    ctx.fillStyle = theme.dim;
+    ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText(hideRepos ? "PORTFOLIO (REDACTED)" : "TOP REPOSITORIES", 464, 434);
+    const repos = report.repos.slice(0, 3);
+    repos.forEach((repo, idx) => {
+      const y = 462 + idx * 38;
+      const label = hideRepos ? `Private Repo #${idx + 1}` : repo.name;
+      ctx.fillStyle = hideRepos ? theme.muted : theme.ink;
+      ctx.font = '500 15px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.fillText(truncate(ctx, label, 225), 464, y);
+      ctx.fillStyle = theme.emerald;
+      ctx.textAlign = "right";
+      ctx.fillText(`${repo.commits} (${repo.sharePct.toFixed(0)}%)`, 774, y);
+      ctx.textAlign = "left";
+    });
+
+    // Bottom Right: 12-Month Velocity Mini Bars
+    ctx.fillStyle = theme.dim;
+    ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText("MONTHLY RHYTHM", 818, 434);
+    const maxM = Math.max(1, ...report.monthly.map((m) => m.commits));
+    const bx0 = 818;
+    const byBase = 554;
+    const maxBH = 92;
+    report.monthly.forEach((m, i) => {
+      const h = Math.max(5, (m.commits / maxM) * maxBH);
+      const x = bx0 + i * 25;
+      roundRect(ctx, x, byBase - h, 18, h, 4);
+      ctx.fillStyle = m.commits === maxM ? theme.brass : theme.emerald;
+      ctx.fill();
+      if (i % 3 === 0) {
+        ctx.fillStyle = theme.dim;
+        ctx.font = '500 10px ui-monospace, "SF Mono", Menlo, monospace';
+        ctx.fillText(m.label.slice(0, 1), x + 5, byBase + 16);
+      }
+    });
+
+    // Footer divider & attribution
+    ctx.strokeStyle = theme.line;
+    ctx.beginPath();
+    ctx.moveTo(84, 588);
+    ctx.lineTo(1116, 588);
+    ctx.stroke();
+
+    ctx.fillStyle = theme.dim;
+    ctx.font = '500 13px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillText("git-wrapped · zero-dependency · 100% local & offline", 84, 616);
+    ctx.textAlign = "right";
+    ctx.fillStyle = theme.brass;
+    ctx.fillText(`${report.meta.year} YEAR IN REVIEW`, 1116, 616);
+    ctx.textAlign = "left";
+  }
+
+  function downloadCardPng(canvas, year) {
+    const filename = `git-wrapped-${year || 2026}.png`;
+    if (typeof canvas.toBlob === "function") {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, "image/png");
+    } else {
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  }
+
+  GW.card = { drawShareCard, downloadCardPng };
+})(window);
+
+/* js/chapters.js */
+(function initChapters(global) {
+  "use strict";
+  const GW = (global.GW = global.GW || {});
+  const { esc, fmtNum, fmtCompact, fmtSignedCompact } = GW.loader;
+  const {
+    renderVelocityChart,
+    renderHeatmap,
+    renderCalendarRibbon,
+    renderLanguageBars,
+    renderWorkTypeMix,
+    renderRepoSparkline,
+    renderArchetypeScores,
+  } = GW.charts;
+
+  const CHAPTER_META = [
+    { id: "cover", num: "01", short: "Cover", title: "Opening Cover" },
+    { id: "velocity", num: "02", short: "Velocity", title: "Velocity & Momentum" },
+    { id: "rhythm", num: "03", short: "Rhythm", title: "Shipping Rhythm" },
+    { id: "craft", num: "04", short: "Craft", title: "Languages & Craft" },
+    { id: "repos", num: "05", short: "Repos", title: "Portfolio Breakdown" },
+    { id: "identity", num: "06", short: "Identity", title: "Archetype & Milestones" },
+    { id: "share", num: "07", short: "Share", title: "Share Card Studio" },
+  ];
+
+  function chapterHeader(num, label, title, lead) {
+    return `
+      <header class="chapter-head">
+        <p class="eyebrow">${esc(num)} · ${esc(label)}</p>
+        <h2 class="chapter-title">${esc(title)}</h2>
+        <p class="chapter-lead">${esc(lead)}</p>
+      </header>
+    `;
+  }
+
+  function renderCover(report) {
+    const { meta, totals, streaks, archetype } = report;
+    const modeBadge = meta.sourceMode === "demo"
+      ? `<span class="badge badge-brass">Synthetic Demo · Zero Real Repos</span>`
+      : `<span class="badge badge-emerald">Local Offline Report</span>`;
+    const anonBadge = meta.anonymized
+      ? `<span class="badge badge-emerald">Anonymized Repo Names</span>`
+      : "";
+
+    return `
+      <section class="chapter" id="chapter-cover" data-chapter="0" aria-label="Opening Cover">
+        <div class="hero-panel">
+          <p class="eyebrow">01 · Year in Commits · ${esc(meta.year)}</p>
+          <h1 class="hero-title">${esc(meta.handle)}'s <span class="hero-accent">${esc(meta.year)}</span> Wrapped</h1>
+          <div class="hero-meta-row">
+            ${modeBadge}
+            ${anonBadge}
+            <span class="badge">${esc(meta.authorScope)}</span>
+            <span class="badge">Timezone: ${esc(meta.timezone)}</span>
+            <span class="badge badge-brass">${esc(archetype.name)}</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Commits</div>
+              <div class="kpi-value tabular">${fmtNum(totals.commits)}</div>
+              <div class="kpi-sub">${totals.avgCommitsPerActiveDay} avg / active day</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Days</div>
+              <div class="kpi-value tabular">${fmtNum(totals.activeDays)}</div>
+              <div class="kpi-sub">Peak ${esc(totals.peakWeekday)} at ${esc(totals.peakHour)}:00</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Repositories</div>
+              <div class="kpi-value tabular">${fmtNum(totals.repos)}</div>
+              <div class="kpi-sub">${fmtNum(totals.releaseTags)} release tags shipped</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Longest Streak</div>
+              <div class="kpi-value tabular">${streaks.longest}d</div>
+              <div class="kpi-sub">${streaks.longestStart ? `${esc(streaks.longestStart)} → ${esc(streaks.longestEnd)}` : "No streak yet"}</div>
+            </div>
+          </div>
+
+          <div class="hero-actions no-print">
+            <button type="button" class="btn-pill" data-goto="1">Start Story &rarr;</button>
+            <button type="button" class="btn-pill btn-pill-secondary" data-goto="6">Jump to Share Card</button>
+            <button type="button" class="btn-pill btn-pill-secondary" data-open-loader="true">Load Your wrapped.json</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderVelocity(report) {
+    const peak = report.monthly.reduce((b, m) => (m.commits > b.commits ? m : b), report.monthly[0]);
+    const dayRows = report.biggestDays.length
+      ? report.biggestDays.map((d) => `
+          <div class="day-row">
+            <span class="day-date">${esc(d.date)}</span>
+            <span class="day-note" title="${esc(d.highlight)}">${esc(d.highlight || d.repos.join(", "))}</span>
+            <span class="day-count tabular">${fmtNum(d.commits)} commits</span>
+          </div>
+        `).join("")
+      : `<p class="panel-sub">No active shipping days recorded.</p>`;
+
+    return `
+      <section class="chapter" id="chapter-velocity" data-chapter="1" aria-label="Velocity and Momentum">
+        ${chapterHeader(
+          "02",
+          "Velocity & Momentum",
+          `Peak output landed in ${peak.label}`,
+          `${fmtNum(report.totals.commits)} commits moved +${fmtCompact(report.totals.additions)} / -${fmtCompact(report.totals.deletions)} lines (${fmtSignedCompact(report.totals.netLines)} net) across ${fmtNum(report.totals.netFilesChanged)} file edits.`
+        )}
+        <div class="grid-asymmetric">
+          <div class="panel">
+            <h3 class="panel-title">Monthly Commit Velocity</h3>
+            <p class="panel-sub">Hover or focus any bar for monthly line delta and active days.</p>
+            ${renderVelocityChart(report.monthly)}
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">Biggest Shipping Days</h3>
+            <p class="panel-sub">Top 5 highest-throughput dates in ${esc(report.meta.year)}.</p>
+            <div class="day-list">${dayRows}</div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderRhythm(report) {
+    const { streaks, totals, heatmap, heatmapMax, calendar, meta } = report;
+    return `
+      <section class="chapter" id="chapter-rhythm" data-chapter="2" aria-label="Shipping Rhythm">
+        ${chapterHeader(
+          "03",
+          "Shipping Rhythm",
+          `${totals.peakWeekday}s around ${totals.peakHour}:00 were your zone`,
+          `Rendered in ${meta.timezone}. Explore when deep focus consistently turned into commits.`
+        )}
+        <div class="panel" style="margin-bottom:16px">
+          <h3 class="panel-title">7 × 24 Day × Hour Commit Heatmap</h3>
+          <p class="panel-sub">Monday–Sunday across local hours 00–23.</p>
+          ${renderHeatmap(heatmap, heatmapMax)}
+        </div>
+        <div class="panel">
+          <div class="streak-strip">
+            <div class="streak-box">
+              <div class="streak-num tabular">${streaks.longest}d</div>
+              <div class="streak-lbl">Longest Streak</div>
+            </div>
+            <div class="streak-box">
+              <div class="streak-num tabular">${streaks.current}d</div>
+              <div class="streak-lbl">Latest Run${streaks.currentEnd ? ` · ${esc(streaks.currentEnd)}` : ""}</div>
+            </div>
+            <div class="streak-box">
+              <div class="streak-num tabular">${streaks.longestGapDays}d</div>
+              <div class="streak-lbl">Longest Rest Gap</div>
+            </div>
+          </div>
+          <h3 class="panel-title">${esc(meta.year)} Contribution Calendar</h3>
+          <p class="panel-sub">Hover any square for the exact date and commit count.</p>
+          ${renderCalendarRibbon(calendar, meta.year)}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderCraft(report) {
+    const topLang = report.languages[0];
+    const leadText = topLang
+      ? `${topLang.name} led with ${topLang.sharePct.toFixed(1)}% share while your commit messages reveal how you balance new features against quality.`
+      : "Language breakdown and Conventional Commit craft balance.";
+
+    return `
+      <section class="chapter" id="chapter-craft" data-chapter="3" aria-label="Languages and Craft">
+        ${chapterHeader("04", "Languages & Craft", "Where your keystrokes went", leadText)}
+        <div class="grid-2">
+          <div class="panel">
+            <h3 class="panel-title">Top Languages</h3>
+            <p class="panel-sub">Ranked from file extensions inside git --numstat deltas.</p>
+            ${renderLanguageBars(report.languages)}
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">Work-Type Mix</h3>
+            <p class="panel-sub">Classified from Conventional Commit prefixes and action keywords.</p>
+            ${renderWorkTypeMix(report.workTypes)}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderRepos(report) {
+    const cards = report.repos.length
+      ? report.repos.slice(0, 12).map((repo, idx) => `
+          <article class="repo-card">
+            <div class="repo-card-top">
+              <h3 class="repo-name">${esc(repo.name)}</h3>
+              <span class="repo-share tabular">${repo.sharePct.toFixed(1)}%</span>
+            </div>
+            <div class="repo-stats">
+              <span class="tabular"><strong>${fmtNum(repo.commits)}</strong> commits</span>
+              <span>${esc(repo.topLanguage)}</span>
+              <span class="delta-pos tabular">+${fmtCompact(repo.additions)}</span>
+              <span class="delta-neg tabular">-${fmtCompact(repo.deletions)}</span>
+              <span class="tabular">${repo.activeDays}d active</span>
+              ${repo.releaseTags > 0 ? `<span class="tabular">${repo.releaseTags} tag${repo.releaseTags === 1 ? "" : "s"}</span>` : ""}
+            </div>
+            ${renderRepoSparkline(repo.monthly, idx % 2 === 0 ? "#45bc8d" : "#dca95d")}
+          </article>
+        `).join("")
+      : `<div class="panel"><p class="panel-sub">No repositories matched the selected filters.</p></div>`;
+
+    return `
+      <section class="chapter" id="chapter-repos" data-chapter="4" aria-label="Portfolio Breakdown">
+        ${chapterHeader(
+          "05",
+          "Repositories",
+          `${fmtNum(report.totals.repos)} repositories carried the year`,
+          report.meta.anonymized
+            ? "Deterministic pseudonyms enabled via --anonymize-repos. Original paths and names are never stored."
+            : "Every repo stays strictly on your machine. Run with --anonymize-repos anytime you want clean pseudonyms."
+        )}
+        <div class="repo-grid">${cards}</div>
+      </section>
+    `;
+  }
+
+  function renderIdentity(report) {
+    const { archetype, milestones } = report;
+    const traits = archetype.traits.map((t) => `<span class="badge badge-emerald">${esc(t)}</span>`).join("");
+    const mItems = milestones.length
+      ? milestones.map((m) => `
+          <div class="milestone-item">
+            <span class="milestone-date">${esc(m.date)}</span>
+            <div>
+              <p class="milestone-title">${m.type === "tag" ? "Tag · " : "Burst · "}${esc(m.title)} <span class="mono" style="color:var(--ink-dim);font-weight:400;font-size:0.78rem">${esc(m.repo)}</span></p>
+              <p class="milestone-detail">${esc(m.detail)}</p>
+            </div>
+          </div>
+        `).join("")
+      : `<p class="panel-sub">No release tags or burst milestones detected in this year.</p>`;
+
+    return `
+      <section class="chapter" id="chapter-identity" data-chapter="5" aria-label="Archetype and Milestones">
+        ${chapterHeader(
+          "06",
+          "Archetype & Milestones",
+          `Your builder signature: ${archetype.name}`,
+          "Scored deterministically from commit rhythm, language breadth, hygiene mix, and shipping consistency."
+        )}
+        <div class="grid-asymmetric">
+          <div class="archetype-hero">
+            <p class="eyebrow" style="margin:0">Primary Archetype</p>
+            <h3 class="archetype-name">${esc(archetype.name)}</h3>
+            <p class="archetype-tagline">${esc(archetype.tagline)}</p>
+            <p class="archetype-rationale">${esc(archetype.rationale)}</p>
+            <div class="trait-pills">${traits}</div>
+            <div style="margin-top:8px">
+              <h4 class="panel-title" style="margin-bottom:10px">Archetype Affinity</h4>
+              ${renderArchetypeScores(archetype.scores)}
+            </div>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">Tags &amp; Burst Milestones</h3>
+            <p class="panel-sub">Release tags in ${esc(report.meta.year)} alongside your biggest shipping spikes.</p>
+            <div class="milestone-list">${mItems}</div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderShareStudio(report, cardState) {
+    return `
+      <section class="chapter" id="chapter-share" data-chapter="6" aria-label="Share Card Studio">
+        ${chapterHeader(
+          "07",
+          "Share Card Studio",
+          "Export a crisp 1200×675 LinkedIn PNG",
+          "Everything renders locally inside an HTML5 canvas. Toggle privacy mode to redact repo names before downloading."
+        )}
+        <div class="studio-layout">
+          <div class="canvas-frame">
+            <canvas id="share-card-canvas" width="1200" height="675" aria-label="1200 by 675 shareable Git Wrapped summary card preview"></canvas>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title" style="margin-bottom:14px">Customize Share Card</h3>
+
+            <div class="control-group">
+              <span class="control-label">Card Theme</span>
+              <div class="segmented" role="group" aria-label="Card theme">
+                <button type="button" class="seg-btn ${cardState.theme === "dark" ? "is-active" : ""}" data-card-theme="dark">Obsidian Dark</button>
+                <button type="button" class="seg-btn ${cardState.theme === "light" ? "is-active" : ""}" data-card-theme="light">Editorial Light</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="card-handle-input">Display Handle</label>
+              <input class="text-input" id="card-handle-input" type="text" maxlength="40" value="${esc(cardState.handle)}" placeholder="@your-handle">
+            </div>
+
+            <div class="control-group">
+              <label class="toggle-row" for="card-privacy-toggle">
+                <span>Hide Repo Names (Privacy Mode)</span>
+                <input id="card-privacy-toggle" type="checkbox" ${cardState.hideRepos ? "checked" : ""}>
+              </label>
+            </div>
+
+            <div style="display:grid;gap:8px">
+              <button type="button" class="btn-pill" id="download-card-btn">Download PNG (1200×675)</button>
+              <button type="button" class="btn-pill btn-pill-secondary" id="download-json-btn">Export wrapped.json</button>
+            </div>
+
+            <p class="panel-sub" style="margin-top:14px;margin-bottom:0">
+              Generate your own report locally anytime: <code>npx git-wrapped --dir ~/code</code>
+            </p>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAllChapters(report, cardState) {
+    return [
+      renderCover(report),
+      renderVelocity(report),
+      renderRhythm(report),
+      renderCraft(report),
+      renderRepos(report),
+      renderIdentity(report),
+      renderShareStudio(report, cardState),
+    ].join("\n");
+  }
+
+  GW.chapters = { CHAPTER_META, renderAllChapters };
+})(window);
+
+/* js/app.js */
+(function initApp(global) {
+  "use strict";
+  const GW = (global.GW = global.GW || {});
+  const { readEmbeddedReport, bindLoaderModal, esc } = GW.loader;
+  const { attachTooltips } = GW.charts;
+  const { drawShareCard, downloadCardPng } = GW.card;
+  const { CHAPTER_META, renderAllChapters } = GW.chapters;
+
+  const state = {
+    report: null,
+    baseReport: null,
+    chapter: 0,
+    overview: false,
+    card: {
+      theme: "dark",
+      hideRepos: false,
+      handle: "@builder",
+    },
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 2800);
+  }
+
+  function buildProgressTabs() {
+    const nav = document.getElementById("topbar-progress");
+    if (!nav) return;
+    nav.innerHTML = CHAPTER_META.map((ch, idx) => `
+      <button type="button" class="step-dot" role="tab" data-chapter-tab="${idx}" aria-selected="${idx === state.chapter}">
+        ${esc(ch.num)} ${esc(ch.short)}
+      </button>
+    `).join("");
+  }
+
+  function updateChrome() {
+    const total = CHAPTER_META.length;
+    const ch = CHAPTER_META[state.chapter];
+    document.body.classList.toggle("mode-overview", state.overview);
+    document.body.classList.toggle("mode-story", !state.overview);
+
+    const toggle = document.getElementById("mode-toggle");
+    const toggleLabel = document.getElementById("mode-toggle-label");
+    if (toggle) toggle.setAttribute("aria-pressed", String(state.overview));
+    if (toggleLabel) toggleLabel.textContent = state.overview ? "Story Deck" : "Full Overview";
+
+    const ind = document.getElementById("chapter-indicator");
+    const hint = document.getElementById("chapter-name-hint");
+    if (ind) ind.textContent = `${state.chapter + 1} / ${total}`;
+    if (hint) hint.textContent = ch.title;
+
+    const rail = document.getElementById("progress-rail-fill");
+    if (rail) rail.style.width = `${state.overview ? 100 : ((state.chapter + 1) / total) * 100}%`;
+
+    const prev = document.getElementById("prev-btn");
+    const next = document.getElementById("next-btn");
+    if (prev) prev.disabled = state.chapter <= 0;
+    if (next) next.disabled = state.chapter >= total - 1;
+
+    document.querySelectorAll(".step-dot").forEach((btn, idx) => {
+      btn.classList.toggle("is-active", !state.overview && idx === state.chapter);
+      btn.classList.toggle("is-done", !state.overview && idx < state.chapter);
+      btn.setAttribute("aria-selected", String(!state.overview && idx === state.chapter));
+    });
+
+    document.querySelectorAll(".chapter").forEach((sec, idx) => {
+      sec.classList.toggle("is-active", idx === state.chapter);
+    });
+  }
+
+  function goToChapter(index, { scroll = true } = {}) {
+    const clamped = Math.max(0, Math.min(CHAPTER_META.length - 1, index));
+    state.chapter = clamped;
+    if (state.overview) {
+      const target = document.querySelector(`.chapter[data-chapter="${clamped}"]`);
+      if (target && scroll) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (scroll) {
+      global.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    updateChrome();
+    redrawCard();
+  }
+
+  function redrawCard() {
+    const canvas = document.getElementById("share-card-canvas");
+    if (!canvas || !state.report) return;
+    drawShareCard(canvas, state.report, state.card);
+  }
+
+  function exportJson() {
+    const blob = new Blob([`${JSON.stringify(state.report, null, 2)}\n`], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `wrapped-${state.report.meta.year || 2026}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Exported wrapped.json locally");
+  }
+
+  function wireStudioControls() {
+    const handleInput = document.getElementById("card-handle-input");
+    const privacyToggle = document.getElementById("card-privacy-toggle");
+    const downloadBtn = document.getElementById("download-card-btn");
+    const exportBtn = document.getElementById("download-json-btn");
+    const themeBtns = document.querySelectorAll("[data-card-theme]");
+
+    themeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.card.theme = btn.getAttribute("data-card-theme") === "light" ? "light" : "dark";
+        themeBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        redrawCard();
+      });
+    });
+
+    if (handleInput) {
+      handleInput.addEventListener("input", () => {
+        state.card.handle = handleInput.value;
+        redrawCard();
+      });
+    }
+
+    if (privacyToggle) {
+      privacyToggle.addEventListener("change", () => {
+        state.card.hideRepos = privacyToggle.checked;
+        redrawCard();
+      });
+    }
+
+    if (downloadBtn) {
+      downloadBtn.addEventListener("click", () => {
+        const canvas = document.getElementById("share-card-canvas");
+        if (!canvas) return;
+        redrawCard();
+        downloadCardPng(canvas, state.report.meta.year);
+        showToast("Downloaded 1200×675 PNG share card");
+      });
+    }
+
+    if (exportBtn) {
+      exportBtn.addEventListener("click", exportJson);
+    }
+  }
+
+  function renderStage(loaderController) {
+    const stage = document.getElementById("wrapped-stage");
+    if (!stage) return;
+    stage.innerHTML = renderAllChapters(state.report, state.card);
+
+    stage.querySelectorAll("[data-goto]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number.parseInt(btn.getAttribute("data-goto"), 10);
+        if (Number.isFinite(idx)) goToChapter(idx);
+      });
+    });
+    stage.querySelectorAll("[data-open-loader]").forEach((btn) => {
+      btn.addEventListener("click", () => loaderController.open());
+    });
+
+    wireStudioControls();
+    updateChrome();
+    redrawCard();
+  }
+
+  function isEditableTarget(target) {
+    if (!target) return false;
+    const tag = (target.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(target.isContentEditable);
+  }
+
+  function bindGlobalEvents(loaderController) {
+    document.getElementById("topbar-progress")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-chapter-tab]");
+      if (!btn) return;
+      const idx = Number.parseInt(btn.getAttribute("data-chapter-tab"), 10);
+      if (Number.isFinite(idx)) goToChapter(idx);
+    });
+
+    document.getElementById("prev-btn")?.addEventListener("click", () => goToChapter(state.chapter - 1));
+    document.getElementById("next-btn")?.addEventListener("click", () => goToChapter(state.chapter + 1));
+
+    document.getElementById("mode-toggle")?.addEventListener("click", () => {
+      state.overview = !state.overview;
+      updateChrome();
+      redrawCard();
+      if (state.overview) global.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("print-btn")?.addEventListener("click", () => {
+      redrawCard();
+      global.print();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (state.overview || isEditableTarget(e.target)) return;
+      const modal = document.getElementById("loader-modal");
+      if (modal && !modal.hidden) return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goToChapter(state.chapter + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToChapter(state.chapter - 1);
+      } else if (e.key === " ") {
+        const tag = (e.target?.tagName || "").toUpperCase();
+        if (tag === "BUTTON" || tag === "A") return;
+        e.preventDefault();
+        goToChapter(state.chapter + (e.shiftKey ? -1 : 1));
+      }
+    });
+
+    // Touch swipe navigation on mobile Story Deck
+    let startX = 0;
+    let startY = 0;
+    const stage = document.getElementById("wrapped-stage");
+    stage?.addEventListener("touchstart", (e) => {
+      if (state.overview || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    stage?.addEventListener("touchend", (e) => {
+      if (state.overview || !e.changedTouches.length || isEditableTarget(e.target)) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        goToChapter(state.chapter + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+
+    attachTooltips(stage);
+
+    void loaderController;
+  }
+
+  function boot() {
+    try {
+      state.baseReport = readEmbeddedReport();
+      state.report = state.baseReport;
+      state.card.handle = state.report.meta.handle || "@builder";
+    } catch (err) {
+      const stage = document.getElementById("wrapped-stage");
+      if (stage) stage.innerHTML = `<div class="error-banner">Failed to load report data: ${esc(err.message)}</div>`;
+      return;
+    }
+
+    buildProgressTabs();
+    const loaderController = bindLoaderModal({
+      onLoad(nextReport, fileName) {
+        state.report = nextReport;
+        state.card.handle = nextReport.meta.handle || "@builder";
+        state.chapter = 0;
+        renderStage(loaderController);
+        showToast(`Loaded ${fileName} locally (${nextReport.totals.commits} commits)`);
+      },
+      onReset() {
+        state.report = state.baseReport;
+        state.card.handle = state.baseReport.meta.handle || "@builder";
+        state.chapter = 0;
+        renderStage(loaderController);
+        showToast("Restored embedded report");
+      },
+    });
+
+    bindGlobalEvents(loaderController);
+    renderStage(loaderController);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})(window);
+  </script>
+</body>
+</html>

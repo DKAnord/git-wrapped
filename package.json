@@ -1,0 +1,36 @@
+{
+  "name": "git-wrapped",
+  "version": "1.0.0",
+  "description": "Zero-dependency local CLI that turns your git history into an offline 7-chapter story deck and 1200x675 LinkedIn share card.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "git-wrapped": "./bin/git-wrapped.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "web",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "git",
+    "wrapped",
+    "year-in-review",
+    "cli",
+    "analytics",
+    "offline",
+    "zero-dependency",
+    "privacy"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "demo": "node bin/git-wrapped.mjs --demo --out ./git-wrapped-report",
+    "build:docs": "node scripts/build-docs.mjs",
+    "check": "node scripts/check.mjs && node --test tests/*.test.mjs"
+  }
+}

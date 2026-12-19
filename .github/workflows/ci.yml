@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Check modularity, offline rules, and tests
+        run: npm run check
+
+      - name: Build offline docs demo
+        run: npm run build:docs
+
+      - name: Smoke-test CLI demo mode
+        run: |
+          node bin/git-wrapped.mjs --demo --out /tmp/gw-ci-demo
+          test -f /tmp/gw-ci-demo/index.html
+          test -f /tmp/gw-ci-demo/wrapped.json
+          node bin/git-wrapped.mjs --demo --json-only --out /tmp/gw-ci-json
+          test -f /tmp/gw-ci-json/wrapped.json
+          test ! -f /tmp/gw-ci-json/index.html

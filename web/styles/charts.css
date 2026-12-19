@@ -1,0 +1,330 @@
+/* Pure SVG Charts, Heatmap, Language Bars, Archetype Scores & Day Lists */
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.svg-label {
+  fill: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.svg-label-strong {
+  fill: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.svg-grid {
+  stroke: rgba(241, 237, 226, 0.08);
+  stroke-width: 1;
+}
+
+.vel-bar {
+  cursor: pointer;
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+
+.vel-bar:hover,
+.vel-bar:focus-visible {
+  filter: brightness(1.16);
+}
+
+.heat-cell {
+  cursor: pointer;
+  transition: stroke 0.12s ease;
+}
+
+.heat-cell:hover,
+.heat-cell:focus-visible {
+  stroke: var(--brass-bright);
+  stroke-width: 1.4;
+}
+
+.heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.74rem;
+  color: var(--ink-dim);
+}
+
+.heat-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.bar-list {
+  display: grid;
+  gap: 11px;
+}
+
+.bar-row {
+  display: grid;
+  gap: 5px;
+}
+
+.bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.bar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.bar-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(241, 237, 226, 0.07);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s var(--ease-out);
+}
+
+.stacked-bar {
+  display: flex;
+  height: 18px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(241, 237, 226, 0.07);
+  gap: 2px;
+  margin-bottom: 16px;
+}
+
+.stacked-seg {
+  height: 100%;
+  min-width: 3px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.stacked-seg:hover {
+  filter: brightness(1.18);
+}
+
+.day-list {
+  display: grid;
+  gap: 8px;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.day-date {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+.day-note {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.day-count {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--emerald-bright);
+  white-space: nowrap;
+}
+
+.archetype-hero {
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  background:
+    radial-gradient(65% 75% at 100% 0%, rgba(220, 169, 93, 0.14), transparent 70%),
+    var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.archetype-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  font-weight: 400;
+  color: var(--brass-bright);
+}
+
+.archetype-tagline {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.archetype-rationale {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.trait-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sparkline-svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+}
+
+.streak-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.streak-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.streak-num {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: var(--emerald-bright);
+  line-height: 1.1;
+}
+
+.streak-lbl {
+  font-size: 0.72rem;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 520px) {
+  .streak-strip {
+    grid-template-columns: 1fr;
+  }
+  .day-row {
+    grid-template-columns: auto 1fr;
+  }
+  .day-count {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Chapter 7 Share Card Studio */
+.studio-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.canvas-frame {
+  border: 1px solid var(--line-brass);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+#share-card-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.control-group { margin-bottom: 16px; }
+.control-label {
+  display: block;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+.text-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-deep);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-deep);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+.seg-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  height: 32px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.seg-btn.is-active {
+  background: var(--brass-soft);
+  color: var(--brass-bright);
+  box-shadow: inset 0 0 0 1px var(--line-brass);
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+.toggle-row input { width: 18px; height: 18px; accent-color: var(--emerald); }
+
+@media (max-width: 960px) {
+  .studio-layout { grid-template-columns: 1fr; }
+}
