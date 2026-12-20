@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function loadBrowserModules(files) {
+function loadBrowserModules(files, extras = {}) {
   const ctx = {
     console,
     Date,
@@ -43,6 +43,7 @@ function loadBrowserModules(files) {
     navigator: {},
     Blob: class FakeBlob { constructor(parts) { this.parts = parts; } },
     URL: { createObjectURL: () => "blob:mock", revokeObjectURL() {} },
+    ...extras,
   };
   ctx.window = ctx;
   ctx.globalThis = ctx;
@@ -111,8 +112,11 @@ test("browser paste-analyzer generates commands, handles CRLF/renames/binary/ded
     for (const scope of ["single", "multi"]) {
       const cmd = GW.pasteAnalyzer.getPasteCommand({ os, scope, year: 2026 });
       assert.ok(cmd.includes("--numstat"));
-      assert.ok(cmd.includes("2025-01-01"));
-      assert.ok(cmd.includes("2026-12-31"));
+      assert.ok(cmd.includes("2025-01-01T00:00:00"));
+      assert.ok(cmd.includes("2026-12-31T23:59:59"));
+      if (os === "posix" && scope === "multi") {
+        assert.ok(cmd.includes('[ -e "$d" ]'));
+      }
     }
   }
 
@@ -125,6 +129,9 @@ test("browser paste-analyzer generates commands, handles CRLF/renames/binary/ded
     "10\t2\tsrc/old.ts",
     `>>>${h2}|2026-03-14T22:15:00Z|Alex Rivera|feat(api): add handler`,
     "40\t5\tsrc/{old.ts => new.ts}",
+    '15\t3\t"src/\\303\\245rsplan.ts"',
+    '8\t1\t"src/old name.ts" => "src/new name.ts"',
+    '4\t0\t"old" => "Dockerfile"',
     "-\t-\tassets/logo.png",
     // Duplicate hash should be ignored
     `>>>${h2}|2026-03-14T22:15:00Z|Alex Rivera|feat(api): add handler`,
@@ -143,6 +150,8 @@ test("browser paste-analyzer generates commands, handles CRLF/renames/binary/ded
   assert.equal(report.meta.anonymized, true);
   assert.equal(report.totals.commits, 2);
   assert.equal(report.totals.repos, 2);
+  assert.ok(report.languages.some((l) => l.name === "TypeScript"));
+  assert.ok(report.languages.some((l) => l.name === "Docker"));
   assert.deepEqual(JSON.parse(JSON.stringify(report.repos.map((r) => r.name).sort())), ["Project Alpha", "Project Beta"]);
   assert.ok(report.yoy && report.yoy.prevCommits === 1);
   assert.equal(JSON.stringify(report).includes("alice@example.org"), false);
@@ -186,4 +195,98 @@ test("card-formats escapes XML and enforces privacy mode in README SVG and Linke
 
   const capShown = GW.cardFormats.buildLinkedInCaption(report, { hideRepos: false, handle: "@alex" });
   assert.ok(capShown.includes("secret-core"));
+});
+
+test("browser github-import filters merge commits, aligns anonymized languages, pads TZ window, and handles API errors", async () => {
+  const seenUrls = [];
+  const jsonRes = (status, data, remaining = "50") => ({
+    status,
+    ok: status >= 200 && status < 300,
+    headers: { get: (k) => (k === "X-RateLimit-Remaining" ? remaining : null) },
+    json: async () => data,
+  });
+
+  const makeFetch = (mode = "happy") => async (url) => {
+    seenUrls.push(url);
+    if (mode === "404") return jsonRes(404, {});
+    if (mode === "403") return jsonRes(403, {}, "0");
+    if (url.endsWith("/users/octodev") || url.endsWith("/users/mergeonly")) {
+      const login = url.endsWith("/mergeonly") ? "mergeonly" : "octodev";
+      return jsonRes(200, { login });
+    }
+    if (url.includes("/repos?")) {
+      if (mode === "mergeonly") {
+        return jsonRes(200, [{ name: "only-merges", fork: false, pushed_at: "2026-06-01T10:00:00Z", language: "Python" }]);
+      }
+      return jsonRes(200, [
+        { name: "alpha-merge-only", fork: false, pushed_at: "2026-06-05T10:00:00Z", language: "Python" },
+        { name: "beta-ts", fork: false, pushed_at: "2026-06-04T10:00:00Z", language: "TypeScript" },
+        { name: "gamma-rust", fork: false, pushed_at: "2026-06-03T10:00:00Z", language: "Rust" },
+        { name: "forked-repo", fork: true, pushed_at: "2026-06-06T10:00:00Z", language: "Go" },
+        { name: "empty-repo", fork: false, pushed_at: "2026-06-02T10:00:00Z", language: "Shell" },
+      ]);
+    }
+    if (url.includes("/alpha-merge-only/commits") || url.includes("/only-merges/commits")) {
+      return jsonRes(200, [
+        { sha: "a".repeat(40), parents: [{ sha: "1" }, { sha: "2" }], commit: { author: { date: "2026-05-01T10:00:00Z" }, message: "Merge pull request #1" } },
+      ]);
+    }
+    if (url.includes("/beta-ts/commits")) {
+      return jsonRes(200, [
+        { sha: "b".repeat(40), parents: [{ sha: "1" }, { sha: "2" }], commit: { author: { date: "2026-05-02T10:00:00Z" }, message: "Merge branch main" } },
+        { sha: "c".repeat(40), parents: [{ sha: "1" }], commit: { author: { date: "2025-12-31T23:30:00Z" }, message: "feat(tz): midnight cph commit" } },
+        { sha: "d".repeat(40), parents: [{ sha: "1" }], commit: { author: { date: "2026-04-10T12:00:00Z" }, message: "feat(core): ship feature" } },
+        { sha: "e".repeat(40), parents: [{ sha: "1" }], commit: { author: { date: "2025-10-01T12:00:00Z" }, message: "chore: prev year commit" } },
+      ]);
+    }
+    if (url.includes("/gamma-rust/commits")) {
+      return jsonRes(200, [
+        { sha: "f".repeat(40), parents: [{ sha: "1" }], commit: { author: { date: "2026-05-12T15:00:00Z" }, message: "fix(parser): handle edge case" } },
+      ]);
+    }
+    if (url.includes("/empty-repo/commits")) {
+      return jsonRes(409, {});
+    }
+    return jsonRes(404, {});
+  };
+
+  const GW = loadBrowserModules(["web/js/loader.js", "web/js/paste-analyzer.js", "web/js/github-import.js"], { fetch: makeFetch("happy") });
+  const report = await GW.githubImport.fetchGitHubWrapped({ username: "octodev", year: 2026, anonymize: true, timezone: "Europe/Copenhagen" });
+
+  assert.ok(seenUrls.some((u) => u.includes("since=2024-12-30T00:00:00Z") && u.includes("until=2027-01-02T23:59:59Z")));
+  assert.equal(seenUrls.some((u) => u.includes("forked-repo")), false);
+  assert.equal(report.meta.sourceMode, "github");
+  assert.equal(report.totals.commits, 3);
+  assert.equal(report.totals.repos, 2);
+  assert.equal(report.yoy?.prevCommits, 1);
+
+  const byName = Object.fromEntries(report.repos.map((r) => [r.name, r]));
+  assert.equal(byName["Project Alpha"]?.topLanguage, "TypeScript");
+  assert.equal(byName["Project Beta"]?.topLanguage, "Rust");
+  assert.equal(report.languages.some((l) => l.name === "Python"), false);
+  assert.ok(report.meta.warnings.some((w) => w.includes("skipped")));
+
+  await assert.rejects(() => GW.githubImport.fetchGitHubWrapped({ username: "bad user!", year: 2026 }), /valid GitHub username/);
+
+  const GW404 = loadBrowserModules(["web/js/loader.js", "web/js/paste-analyzer.js", "web/js/github-import.js"], { fetch: makeFetch("404") });
+  await assert.rejects(() => GW404.githubImport.fetchGitHubWrapped({ username: "octodev", year: 2026 }), /not found/);
+
+  const GW403 = loadBrowserModules(["web/js/loader.js", "web/js/paste-analyzer.js", "web/js/github-import.js"], { fetch: makeFetch("403") });
+  await assert.rejects(() => GW403.githubImport.fetchGitHubWrapped({ username: "octodev", year: 2026 }), /rate limit/);
+
+  const GWMerge = loadBrowserModules(["web/js/loader.js", "web/js/paste-analyzer.js", "web/js/github-import.js"], { fetch: makeFetch("mergeonly") });
+  await assert.rejects(
+    () => GWMerge.githubImport.fetchGitHubWrapped({ username: "mergeonly", year: 2026 }),
+    (err) => err.message.includes("No public commits authored by @mergeonly") && !err.message.includes("copy-paste")
+  );
+});
+
+test("renderLanguageBars omits 0 L when line stats are absent", () => {
+  const GW = loadBrowserModules(["web/js/loader.js", "web/js/charts.js"]);
+  const noLinesHtml = GW.charts.renderLanguageBars([{ name: "TypeScript", color: "#5f9ea0", lines: 0, touches: 12, sharePct: 100 }]);
+  assert.ok(noLinesHtml.includes("100.0%"));
+  assert.equal(noLinesHtml.includes("0 L"), false);
+
+  const withLinesHtml = GW.charts.renderLanguageBars([{ name: "TypeScript", color: "#5f9ea0", lines: 120, touches: 4, sharePct: 100 }]);
+  assert.ok(withLinesHtml.includes("120 L"));
 });

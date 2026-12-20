@@ -220,7 +220,7 @@
     return renderBars(
       languages.map((l) => ({ ...l, pct: l.sharePct })),
       (l) => `<span class="bar-name"><span class="bar-dot" style="background:${esc(l.color)}"></span>${esc(l.name)}</span>` +
-        `<span class="mono" style="color:var(--ink-muted);font-size:0.79rem">${l.sharePct.toFixed(1)}% · ${fmtCompact(l.lines)} L</span>`
+        `<span class="mono" style="color:var(--ink-muted);font-size:0.79rem">${l.sharePct.toFixed(1)}%${l.lines > 0 ? ` · ${fmtCompact(l.lines)} L` : ""}</span>`
     );
   }
 

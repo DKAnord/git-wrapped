@@ -47,17 +47,18 @@
 
   function getPasteCommand({ os = "posix", scope = "single", year = 2026 } = {}) {
     const y = clampYear(year);
-    const fmt = `--no-merges --since="${y - 1}-01-01" --until="${y}-12-31" --pretty=format:">>>%H|%aI|%an|%s" --numstat`;
+    const fmt = `--no-merges --since="${y - 1}-01-01T00:00:00" --until="${y}-12-31T23:59:59" --pretty=format:">>>%H|%aI|%an|%s" --numstat`;
     if (scope !== "multi") return `git log ${fmt}`;
     if (os === "powershell") {
       return `Get-ChildItem -Directory | Where-Object { Test-Path (Join-Path $_.FullName '.git') } | ForEach-Object { "===REPO:$($_.Name)==="; git -C $_.FullName log ${fmt} }`;
     }
-    return `for d in */.git; do [ -d "$d" ] || continue; r="\${d%/.git}"; echo "===REPO:$r==="; git -C "$r" log ${fmt}; done`;
+    return `for d in */.git; do [ -e "$d" ] || continue; r="\${d%/.git}"; echo "===REPO:$r==="; git -C "$r" log ${fmt}; done`;
   }
 
   function resolveExt(rawPath) {
     let p = String(rawPath || "").trim().replace(/\{[^}]*=>\s*([^}]*)\}/g, "$1");
     if (p.includes("=>")) p = p.split("=>").pop().trim();
+    p = p.replace(/^"+|"+$/g, "");
     const base = p.split(/[/\\]/).pop().toLowerCase();
     if (base === "dockerfile" || base.startsWith("dockerfile.")) return ".dockerfile";
     if (base === "makefile" || base === "gnumakefile") return ".makefile";
@@ -227,7 +228,7 @@
     const currentCommits = deduped.filter((c) => c.local.year === targetYear);
     if (!currentCommits.length) {
       const avail = [...yearCounts.entries()].sort((a, b) => b[0] - a[0]).map(([y, n]) => `${y} (${n})`).join(", ");
-      throw new Error(`No commits found for ${targetYear}. Years detected in paste: ${avail}.`);
+      throw new Error(`No commits found for ${targetYear}. Years detected: ${avail}.`);
     }
     const repoNames = [...new Set(deduped.map((c) => c.repo))].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0));
     const anonMap = new Map(repoNames.map((n, i) => [n, i < GREEK.length ? `Project ${GREEK[i]}` : `Project ${i + 1}`]));

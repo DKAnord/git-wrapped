@@ -107,7 +107,7 @@
     }).slice(0, MAX_REPOS);
   }
 
-  async function fetchGitHubWrapped({ username, year = 2026, anonymize = false, onProgress } = {}) {
+  async function fetchGitHubWrapped({ username, year = 2026, anonymize = false, timezone, onProgress } = {}) {
     const u = String(username || "").trim().replace(/^@/, "");
     if (!USERNAME_RE.test(u)) {
       throw new Error("Enter a valid GitHub username (letters, numbers, single hyphens, max 39 chars).");
@@ -135,8 +135,8 @@
     const repoLangRaw = new Map();
     const usedRawNames = [];
     let cappedRepos = 0, skippedRepos = 0, lastRate = reposResp.rateRemaining;
-    const since = `${targetYear - 1}-01-01T00:00:00Z`;
-    const until = `${targetYear}-12-31T23:59:59Z`;
+    const since = `${targetYear - 2}-12-30T00:00:00Z`;
+    const until = `${targetYear + 1}-01-02T23:59:59Z`;
 
     for (let i = 0; i < picked.length; i += 1) {
       const repo = picked[i];
@@ -150,17 +150,21 @@
       if (!Array.isArray(commits) || !commits.length) continue;
       if (commits.length >= 100) cappedRepos += 1;
 
-      usedRawNames.push(repo.name);
-      if (repo.language) repoLangRaw.set(repo.name, String(repo.language));
-      lines.push(`===REPO:${repo.name}===`);
+      const repoLines = [];
       for (const c of commits) {
+        if (Array.isArray(c?.parents) && c.parents.length > 1) continue;
         const sha = String(c?.sha || "");
         const iso = String(c?.commit?.author?.date || c?.commit?.committer?.date || "");
-        if (!sha || !iso) continue;
+        if (!sha || !iso || Number.isNaN(Date.parse(iso))) continue;
         const subject = sanitizeLineText(String(c?.commit?.message || "").split("\n")[0]).slice(0, 160);
         const author = String(profile.login).replace(/\|/g, "/");
-        lines.push(`>>>${sha}|${iso}|${author}|${subject}`);
+        repoLines.push(`>>>${sha}|${iso}|${author}|${subject}`);
       }
+      if (!repoLines.length) continue;
+
+      usedRawNames.push(repo.name);
+      if (repo.language) repoLangRaw.set(repo.name, String(repo.language));
+      lines.push(`===REPO:${repo.name}===`, ...repoLines);
     }
 
     if (!lines.length) {
@@ -169,7 +173,7 @@
 
     emit("Assembling wrapped report…");
     const report = GW.pasteAnalyzer.buildReportFromPaste({
-      text: lines.join("\n"), year: targetYear, anonymize, handle: `@${profile.login}`,
+      text: lines.join("\n"), year: targetYear, anonymize, handle: `@${profile.login}`, timezone,
     });
 
     const mapName = makeRepoNameMap(usedRawNames, anonymize);
