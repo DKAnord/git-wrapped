@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { analyzeCommits } from "../src/analyzer.mjs";
 import { buildDemoReport } from "../src/demo-data.mjs";
 import { renderHtml } from "../src/renderer.mjs";
 import { sanitizeReport, sanitizeString } from "../src/sanitizer.mjs";
@@ -13,8 +14,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TOK_CLASSIC = `${["gh", "p_"].join("")}AbCdEfGhIjKlMnOpQrStUv123456`;
 const TOK_FINE = `${["github_", "pat_"].join("")}11ABCDEFG_0123456789abcdef`;
 const TOK_SK = `${["sk", "-"].join("")}proj_1234567890abcdef1234`;
+const TOK_ANTH = `${["sk-", "ant-"].join("")}api03_1234567890abcdef`;
+const TOK_NPM = `${["np", "m_"].join("")}1234567890abcdef123456`;
+const TOK_PK_LIVE = `${["pk_", "live_"].join("")}51AbCdEfGhIjKlMnOpQr`;
+const TOK_SK_LIVE = `${["sk_", "live_"].join("")}51AbCdEfGhIjKlMnOpQr`;
+const TOK_GLPAT = `${["gl", "pat-"].join("")}1234567890abcdef1234`;
+const TOK_JWT = `${["ey", "J"].join("")}hbGciOiJIUzI1NiJ9.${["ey", "J"].join("")}zdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c`;
 const TOK_CLOUD = `${["AI", "za"].join("")}SyExampleKeyValue987654321`;
-const TOK_AUTH_HDR = `${["Be", "arer"].join("")} eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9`;
+const TOK_AUTH_HDR = `${["Be", "arer"].join("")} ${["ey", "J"].join("")}hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9`;
+const TOK_BASIC_URL = `${["ht", "tps://"].join("")}alice:s3cr3tpass@example.invalid/org/repo.git`;
 const LAN_IP = ["192", "168", "1", "42"].join(".");
 const TAIL_IP = ["100", "76", "22", "9"].join(".");
 const POSIX_HOME = `/${["ho", "me"].join("")}/alice/project/secret.env`;
@@ -22,12 +30,13 @@ const POSIX_CFG = `/${["con", "fig"].join("")}/workspace/app/.env`;
 const POSIX_USERS = `/${["Us", "ers"].join("")}/alice/code/repo`;
 const WIN_PATH = `${"C"}:\\${["Us", "ers"].join("")}\\alice\\code\\repo`;
 
-test("sanitizeString scrubs emails, absolute paths, LAN/Tailscale IPs, and secret patterns", () => {
+test("sanitizeString scrubs emails, paths, IPs, JWTs, basic-auth URLs, and secret tokens", () => {
   const dirty = [
     "fix: contact alice.smith@example.org",
-    `token ${TOK_CLASSIC} and ${TOK_FINE}`,
-    `keys ${TOK_SK} and ${TOK_CLOUD}`,
+    `tokens ${TOK_CLASSIC} ${TOK_FINE} ${TOK_SK} ${TOK_ANTH} ${TOK_NPM} ${TOK_PK_LIVE} ${TOK_SK_LIVE} ${TOK_GLPAT} ${TOK_CLOUD}`,
+    `jwt ${TOK_JWT}`,
     `auth ${TOK_AUTH_HDR}`,
+    `url ${TOK_BASIC_URL}`,
     `host ${LAN_IP} or ${TAIL_IP}`,
     `paths ${POSIX_HOME} ${POSIX_CFG} ${POSIX_USERS} ${WIN_PATH}`,
   ].join(" | ");
@@ -39,8 +48,15 @@ test("sanitizeString scrubs emails, absolute paths, LAN/Tailscale IPs, and secre
     TOK_CLASSIC,
     TOK_FINE,
     TOK_SK,
+    TOK_ANTH,
+    TOK_NPM,
+    TOK_PK_LIVE,
+    TOK_SK_LIVE,
+    TOK_GLPAT,
+    TOK_JWT,
     TOK_CLOUD,
     TOK_AUTH_HDR,
+    "alice:s3cr3tpass@",
     LAN_IP,
     TAIL_IP,
     POSIX_HOME,
@@ -52,9 +68,24 @@ test("sanitizeString scrubs emails, absolute paths, LAN/Tailscale IPs, and secre
   }
   assert.ok(clean.includes("[redacted-email]"));
   assert.ok(clean.includes("[redacted-secret]"));
-  assert.ok(clean.includes("[redacted-auth]"));
+  assert.ok(clean.includes("https://[redacted-auth]@example.invalid/org/repo.git"));
   assert.ok(clean.includes("[redacted-ip]"));
   assert.ok(clean.includes("[redacted-path]"));
+});
+
+test("analyzeCommits never exposes author emails inside contributors or warnings", () => {
+  const report = analyzeCommits({
+    commits: [
+      { repo: "r1", fullHash: "a".repeat(40), hash: "a".repeat(12), authorName: "Alice", authorEmail: "alice@example.org", isoDate: "2026-02-01T10:00:00Z", subject: "feat: init", additions: 5, deletions: 0, filesChanged: 1, extStats: {} },
+      { repo: "r1", fullHash: "b".repeat(40), hash: "b".repeat(12), authorName: "Bob", authorEmail: "bob@example.org", isoDate: "2026-02-02T10:00:00Z", subject: "fix: typo", additions: 1, deletions: 1, filesChanged: 1, extStats: {} },
+    ],
+    warnings: [`Failed for alice@example.org at ${POSIX_HOME}`],
+    year: 2026,
+  });
+  const text = JSON.stringify(report);
+  assert.equal(text.includes("alice@example.org"), false);
+  assert.equal(text.includes("bob@example.org"), false);
+  assert.equal(text.includes(POSIX_HOME), false);
 });
 
 test("generated demo JSON/HTML contain zero external CDNs and zero leaked patterns", () => {
@@ -67,6 +98,11 @@ test("generated demo JSON/HTML contain zero external CDNs and zero leaked patter
     ["100", "76", ""].join("."),
     ["gh", "p_"].join(""),
     ["github_", "pat_"].join(""),
+    ["np", "m_"].join(""),
+    ["sk-", "ant-"].join(""),
+    ["pk_", "live_"].join(""),
+    ["sk_", "live_"].join(""),
+    ["gl", "pat-"].join(""),
     ["AI", "za"].join(""),
     ["Be", "arer "].join(""),
     `/${["ho", "me"].join("")}/`,
@@ -78,9 +114,15 @@ test("generated demo JSON/HTML contain zero external CDNs and zero leaked patter
     ["cdn", "js"].join(""),
   ];
 
+  const macUsersPat = `/${["Us", "ers"].join("")}/`;
   for (const pat of forbidden) {
     assert.equal(serialized.includes(pat), false, `JSON leaked pattern: ${pat}`);
-    assert.equal(html.toLowerCase().includes(pat.toLowerCase()), false, `HTML leaked pattern: ${pat}`);
+    if (pat === macUsersPat) {
+      // Allow lowercase REST literal `${API_BASE}/users/` in github-import.js while still blocking macOS home paths.
+      assert.equal(html.includes(pat), false, `HTML leaked pattern: ${pat}`);
+    } else {
+      assert.equal(html.toLowerCase().includes(pat.toLowerCase()), false, `HTML leaked pattern: ${pat}`);
+    }
   }
   assert.equal(/<script[^>]+src=["']http/i.test(html), false);
   assert.equal(/<link[^>]+href=["']http/i.test(html), false);

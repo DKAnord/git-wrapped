@@ -1,9 +1,20 @@
 {
   "name": "git-wrapped",
-  "version": "1.0.0",
-  "description": "Zero-dependency local CLI that turns your git history into an offline 7-chapter story deck and 1200x675 LinkedIn share card.",
+  "version": "2.0.0",
+  "description": "Zero-dependency local CLI & offline web deck turning git history into YoY analytics, Dark/Light story chapters, a 4-slide LinkedIn carousel, and a README SVG studio.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DKAnord/git-wrapped.git"
+  },
+  "homepage": "https://github.com/DKAnord/git-wrapped#readme",
+  "bugs": {
+    "url": "https://github.com/DKAnord/git-wrapped/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20"
   },

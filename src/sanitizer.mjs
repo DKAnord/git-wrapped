@@ -12,6 +12,11 @@ const SECRET_PREFIXES = [
   ["xox", "b-"].join(""),
   ["xox", "p-"].join(""),
   ["xox", "a-"].join(""),
+  ["np", "m_"].join(""),
+  ["sk-", "ant-"].join(""),
+  ["pk_", "live_"].join(""),
+  ["sk_", "live_"].join(""),
+  ["gl", "pat-"].join(""),
 ];
 const SECRET_RE = new RegExp(
   `\\b(?:${SECRET_PREFIXES.join("|")})[A-Za-z0-9_-]{8,}\\b`,
@@ -19,6 +24,11 @@ const SECRET_RE = new RegExp(
 );
 const SK_TOKEN_RE = new RegExp(`\\b${["sk", "-"].join("")}[A-Za-z0-9_-]{12,}\\b`, "g");
 const BEARER_RE = new RegExp(`\\b${["Be", "arer"].join("")}\\s+[A-Za-z0-9._~+/=-]{8,}`, "gi");
+const JWT_RE = new RegExp(
+  `\\b${["ey", "J"].join("")}[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{6,}\\b`,
+  "g"
+);
+const URL_BASIC_AUTH_RE = /\b((?:https?|ssh|git):\/\/)[^/\s:@]+:[^/\s@]+@/gi;
 
 const PRIVATE_IP_RE = new RegExp(
   [
@@ -58,7 +68,9 @@ const GREEK = [
 export function sanitizeString(input) {
   if (typeof input !== "string" || input.length === 0) return "";
   return input
+    .replace(URL_BASIC_AUTH_RE, "$1[redacted-auth]@")
     .replace(BEARER_RE, "[redacted-auth]")
+    .replace(JWT_RE, "[redacted-secret]")
     .replace(SECRET_RE, "[redacted-secret]")
     .replace(SK_TOKEN_RE, "[redacted-secret]")
     .replace(EMAIL_RE, "[redacted-email]")
@@ -80,7 +92,7 @@ export function sanitizeRepoName(name) {
 export function sanitizeHandle(handle) {
   const raw = sanitizeString(String(handle || "@builder")).trim();
   if (!raw || raw.includes("[redacted-")) return "@builder";
-  return raw.startsWith("@") ? raw.slice(0, 40) : raw.slice(0, 40);
+  return raw.slice(0, 40);
 }
 
 export function createRepoAnonymizer(repoNames) {

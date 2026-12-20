@@ -1,27 +1,68 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { sanitizeString } from "./sanitizer.mjs";
+import { sanitizeRepoName, sanitizeString } from "./sanitizer.mjs";
 
 const RECORD_SEP = "\x1e";
 const FIELD_SEP = "\x1f";
-const MAX_BUFFER = 64 * 1024 * 1024;
+const MAX_BUFFER = 128 * 1024 * 1024;
 
-function runGit(args, cwd) {
+function runGitDetailed(args, cwd) {
   try {
-    return execFileSync("git", args, {
+    const stdout = execFileSync("git", args, {
       cwd,
       encoding: "utf8",
       maxBuffer: MAX_BUFFER,
       stdio: ["ignore", "pipe", "pipe"],
     });
-  } catch {
-    return null;
+    return { ok: true, stdout, stderr: "", code: null, message: "" };
+  } catch (err) {
+    const stderr = typeof err?.stderr === "string" ? err.stderr : "";
+    const message = typeof err?.message === "string" ? err.message : "";
+    return {
+      ok: false,
+      stdout: "",
+      stderr,
+      code: err?.code ?? err?.status ?? null,
+      message,
+    };
   }
 }
 
+function isEmptyRepoError(stderr, message) {
+  const combined = `${stderr}\n${message}`.toLowerCase();
+  return (
+    combined.includes("does not have any commits yet") ||
+    combined.includes("bad default revision 'head'") ||
+    combined.includes("ambiguous argument 'head'") ||
+    combined.includes("unknown revision or path not in the working tree")
+  );
+}
+
+function formatGitWarning(repo, result, action) {
+  const repoLabel = sanitizeRepoName(repo?.name || "repository");
+  const stderrFirst = String(result.stderr || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean) || "";
+  const combined = `${stderrFirst} ${result.message || ""}`.toLowerCase();
+
+  if (result.code === "ENOBUFS" || combined.includes("maxbuffer")) {
+    return sanitizeString(`Skipped ${repoLabel}: git ${action} output exceeded 128 MB buffer`);
+  }
+  if (combined.includes("dubious ownership")) {
+    return sanitizeString(`Skipped ${repoLabel}: dubious ownership (configure git safe.directory)`);
+  }
+
+  let detail = stderrFirst || result.message.split(/\r?\n/)[0] || `exit code ${result.code}`;
+  if (repo?.path && detail.includes(repo.path)) {
+    detail = detail.replaceAll(repo.path, repoLabel);
+  }
+  return sanitizeString(`Warning (${repoLabel}): git ${action} failed - ${detail.slice(0, 140)}`);
+}
+
 export function detectDefaultAuthorEmail(cwd = process.cwd()) {
-  const out = runGit(["config", "--get", "user.email"], cwd);
-  const email = out ? out.trim() : "";
+  const res = runGitDetailed(["config", "--get", "user.email"], cwd);
+  const email = res.ok ? res.stdout.trim() : "";
   return email.length > 0 ? email : null;
 }
 
@@ -78,8 +119,9 @@ export function parseGitLogOutput(raw, repoName) {
     const fields = header.split(FIELD_SEP);
     if (fields.length < 5) continue;
 
-    const [hash, authorName, authorEmail, isoDate, ...subjectParts] = fields;
-    if (!hash || !isoDate) continue;
+    const [rawHash, authorName, authorEmail, isoDate, ...subjectParts] = fields;
+    const fullHash = rawHash ? rawHash.trim() : "";
+    if (!fullHash || !isoDate) continue;
 
     const subject = sanitizeString(subjectParts.join(FIELD_SEP).trim());
     let additions = 0;
@@ -105,7 +147,8 @@ export function parseGitLogOutput(raw, repoName) {
 
     commits.push({
       repo: repoName,
-      hash: hash.trim().slice(0, 12),
+      fullHash,
+      hash: fullHash.slice(0, 12),
       authorName: authorName.trim(),
       authorEmail: authorEmail.trim(),
       isoDate: isoDate.trim(),
@@ -120,8 +163,8 @@ export function parseGitLogOutput(raw, repoName) {
   return commits;
 }
 
-export function mineRepoTags(repo, year) {
-  const raw = runGit(
+export function mineRepoTags(repo, year, { includePrevYear = false } = {}) {
+  const res = runGitDetailed(
     [
       "for-each-ref",
       `--format=%(refname:short)${FIELD_SEP}%(creatordate:iso-strict)${FIELD_SEP}%(subject)`,
@@ -129,12 +172,12 @@ export function mineRepoTags(repo, year) {
     ],
     repo.path
   );
-  if (!raw || !raw.trim()) return [];
+  if (!res.ok || !res.stdout.trim()) return [];
 
-  const minYear = year - 1;
+  const minYear = includePrevYear ? year - 2 : year - 1;
   const maxYear = year + 1;
   const tags = [];
-  for (const line of raw.split(/\r?\n/)) {
+  for (const line of res.stdout.split(/\r?\n/)) {
     if (!line.trim()) continue;
     const [name, isoDate, ...subjectParts] = line.split(FIELD_SEP);
     if (!name || !isoDate) continue;
@@ -150,15 +193,20 @@ export function mineRepoTags(repo, year) {
   return tags;
 }
 
-export function mineRepository(repo, { year, authorRegex = null } = {}) {
+export function mineRepository(
+  repo,
+  { year, authorRegex = null, allBranches = false, includePrevYear = false } = {}
+) {
+  const warnings = [];
   // Pad window by 2 days on both sides; analyzer filters strictly in target timezone.
-  const since = `${year - 1}-12-30T00:00:00Z`;
+  const startYear = includePrevYear ? year - 2 : year - 1;
+  const since = `${startYear}-12-30T00:00:00Z`;
   const until = `${year + 1}-01-03T23:59:59Z`;
 
   const format = `${RECORD_SEP}%H${FIELD_SEP}%an${FIELD_SEP}%ae${FIELD_SEP}%aI${FIELD_SEP}%s`;
   const args = [
     "log",
-    "HEAD",
+    allBranches ? "--all" : "HEAD",
     "--no-merges",
     `--since=${since}`,
     `--until=${until}`,
@@ -166,15 +214,24 @@ export function mineRepository(repo, { year, authorRegex = null } = {}) {
     "--numstat",
   ];
 
-  const raw = runGit(args, repo.path);
-  let commits = parseGitLogOutput(raw, repo.name);
+  const res = runGitDetailed(args, repo.path);
+  if (!res.ok) {
+    if (!isEmptyRepoError(res.stderr, res.message)) {
+      warnings.push(formatGitWarning(repo, res, "log"));
+    }
+    return { commits: [], tags: [], warnings };
+  }
 
+  let commits = parseGitLogOutput(res.stdout, repo.name);
   if (authorRegex) {
     commits = commits.filter(
       (c) => authorRegex.test(c.authorEmail) || authorRegex.test(c.authorName)
     );
+    if (commits.length === 0) {
+      return { commits: [], tags: [], warnings };
+    }
   }
 
-  const tags = mineRepoTags(repo, year);
-  return { commits, tags };
+  const tags = mineRepoTags(repo, year, { includePrevYear });
+  return { commits, tags, warnings };
 }

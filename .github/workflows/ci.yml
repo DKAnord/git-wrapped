@@ -25,17 +25,34 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Check modularity, offline rules, and tests
+      - name: Check modularity, zero-dependency, offline rules, and tests
         run: npm run check
 
       - name: Build offline docs demo
         run: npm run build:docs
 
-      - name: Smoke-test CLI demo mode
+      - name: Smoke-test CLI modes & flags
         run: |
           node bin/git-wrapped.mjs --demo --out /tmp/gw-ci-demo
           test -f /tmp/gw-ci-demo/index.html
           test -f /tmp/gw-ci-demo/wrapped.json
+          grep -q '"schemaVersion": "2.0.0"' /tmp/gw-ci-demo/wrapped.json
           node bin/git-wrapped.mjs --demo --json-only --out /tmp/gw-ci-json
           test -f /tmp/gw-ci-json/wrapped.json
           test ! -f /tmp/gw-ci-json/index.html
+          mkdir -p /tmp/gw-ci-repo/alpha /tmp/gw-ci-repo/skip-me
+          git -C /tmp/gw-ci-repo/alpha init -b main
+          GIT_AUTHOR_NAME="CI" GIT_AUTHOR_EMAIL="ci@example.invalid" GIT_COMMITTER_NAME="CI" GIT_COMMITTER_EMAIL="ci@example.invalid" \
+            git -C /tmp/gw-ci-repo/alpha commit --allow-empty -m "feat(ci): main commit"
+          git -C /tmp/gw-ci-repo/alpha checkout -b feat/branch
+          GIT_AUTHOR_NAME="CI" GIT_AUTHOR_EMAIL="ci@example.invalid" GIT_COMMITTER_NAME="CI" GIT_COMMITTER_EMAIL="ci@example.invalid" \
+            git -C /tmp/gw-ci-repo/alpha commit --allow-empty -m "feat(ci): branch commit"
+          git -C /tmp/gw-ci-repo/alpha checkout main
+          git -C /tmp/gw-ci-repo/skip-me init -b main
+          GIT_AUTHOR_NAME="CI" GIT_AUTHOR_EMAIL="ci@example.invalid" GIT_COMMITTER_NAME="CI" GIT_COMMITTER_EMAIL="ci@example.invalid" \
+            git -C /tmp/gw-ci-repo/skip-me commit --allow-empty -m "chore: excluded"
+          node bin/git-wrapped.mjs --dir /tmp/gw-ci-repo --all-authors --branches --no-compare --exclude "skip-*" --json-only --out /tmp/gw-ci-flags
+          node -e 'const d=require("/tmp/gw-ci-flags/wrapped.json"); if(d.totals.commits!==2||d.totals.repos!==1||d.yoy!==null) process.exit(1);'
+
+      - name: Verify npm package contents
+        run: npm pack --dry-run

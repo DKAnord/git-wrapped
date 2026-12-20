@@ -56,6 +56,14 @@ for (const file of files) {
   }
 }
 
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+  const deps = pkg[field];
+  if (deps && typeof deps === "object" && Object.keys(deps).length > 0) {
+    failures.push(`Zero-dependency gate failed: package.json declares ${field}: ${Object.keys(deps).join(", ")}`);
+  }
+}
+
 lineReport.sort((a, b) => b.lines - a.lines);
 console.log("Source file line counts (limit < 400):");
 for (const item of lineReport) {
@@ -68,4 +76,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nModularity & offline checks passed (${lineReport.length} source files).`);
+console.log(`\nModularity, zero-dependency & offline checks passed (${lineReport.length} source files).`);

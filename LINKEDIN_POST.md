@@ -1,22 +1,18 @@
-I wanted a year-in-review for my git history without connecting GitHub OAuth, uploading private repo names, or installing 200 MB of dependencies.
+I wanted a developer year-in-review for my git history without connecting OAuth, uploading private repo names, or installing 200 MB of packages.
 
-So I built **git-wrapped** — a zero-runtime-dependency Node.js CLI that runs 100% locally and generates:
+So I shipped **git-wrapped v2.0.0** — zero runtime dependencies, zero telemetry, 100% offline-first:
 
-- A self-contained offline **7-Chapter Story Deck** (velocity, `7×24` day×hour rhythm heatmap, streaks, languages, Conventional Commit mix, repo sparklines, and release tag milestones)
-- A deterministic **Builder Archetype** classifier (`Midnight Architect`, `Dawn Sprinter`, `Weekend Shipper`, `Refactor Surgeon`, `Polyglot Builder`, `Steady Craftsperson`)
-- A **`1200×675` Share Card Studio** rendered straight to HTML5 Canvas PNG with **Obsidian Dark / Editorial Light** themes, editable handle, and one-click **Privacy Mode** to redact repo names
-- A built-in **`Load wrapped.json` dropzone** so anyone can inspect their own report locally inside the browser tab with zero uploads
+- **Try it in 10 seconds inside your browser** (3 modes): Paste a one-line `git log` command (macOS/Linux or PowerShell), run an opt-in zero-token public GitHub lookup (`<= 12` requests, zero calls on page load), or drop in a `wrapped.json`
+- **Obsidian Dark & Nordic Editorial Light** 7-chapter story deck with **Year-over-Year (YoY)** overlays, clickable month & 52-week calendar drilldowns, a **Repo Deep-Dive drawer**, and a **6-axis Archetype Radar**
+- **Craft & hygiene metrics**: commit-size buckets (`micro` to `mega`), median lines, atomic %, Conventional Commit %, top scopes, and 50+ languages (incl. Astro, Zig, Elixir, Terraform, Nix, Prisma, GraphQL, Protobuf)
+- **Multi-format Share Studio**: `1200×675` LinkedIn Card, `1080×1350` **4-slide Carousel** PNG kit, self-contained `840×240` **README SVG**, and one-click **LinkedIn Caption** — with **Privacy Mode** redacting repo names across every export
 
-Under the hood, it sticks to boring, trustworthy primitives:
-- Read-only `execFileSync("git", ...)` across your local folders (skipping `node_modules`, build output, nested `.git`, and symlink loops)
-- Automatic scrubbing of emails, absolute paths, private IPs, and common token/auth prefixes before writing JSON or HTML
-- Optional `--anonymize-repos` for deterministic `Project Alpha` / `Project Beta` pseudonyms
-- Zero external CDNs, zero Google Fonts, zero runtime packages
+Under the hood: read-only `execFileSync("git", ...)` (`--branches`, `--exclude`, `--no-compare`, `--anonymize-repos`, `--open`), global SHA dedup, and dynamic secret scrubbing for emails, paths, private IPs, JWTs, basic-auth URLs, and common token prefixes.
 
-One command to try the synthetic showcase:
+Try it right now:
 
 ```bash
-node bin/git-wrapped.mjs --demo --out ./git-wrapped-report
+npx github:DKAnord/git-wrapped
 ```
 
 - Live Demo: https://dkanord.github.io/git-wrapped/

@@ -34,18 +34,52 @@ function safeRealpath(targetPath) {
   }
 }
 
-function walkDirectory(currentDir, depth, maxDepth, visited, found, seenRepos) {
+function normalizePosix(relPath) {
+  return relPath.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+}
+
+function compileExcludeMatchers(exclude = []) {
+  const matchers = [];
+  for (const raw of exclude) {
+    const pat = normalizePosix(String(raw || "").trim()).toLowerCase();
+    if (!pat) continue;
+    const hasPathSep = pat.includes("/");
+    if (pat.includes("*")) {
+      const escaped = pat.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+      const re = new RegExp(`^${escaped}$`, "i");
+      matchers.push((baseLower, relLower) =>
+        hasPathSep ? re.test(relLower) : re.test(baseLower) || re.test(relLower)
+      );
+    } else {
+      matchers.push((baseLower, relLower) =>
+        hasPathSep ? relLower.includes(pat) : baseLower.includes(pat) || relLower.includes(pat)
+      );
+    }
+  }
+  return matchers;
+}
+
+function isExcluded(baseName, relPath, matchers) {
+  if (matchers.length === 0) return false;
+  const baseLower = String(baseName || "").toLowerCase();
+  const relLower = normalizePosix(String(relPath || "")).toLowerCase();
+  return matchers.some((fn) => fn(baseLower, relLower));
+}
+
+function walkDirectory(currentDir, rootDir, depth, maxDepth, visited, found, seenRepos, matchers) {
   const real = safeRealpath(currentDir);
   if (!real || visited.has(real)) return;
   visited.add(real);
 
   if (hasGitEntry(real)) {
+    const repoName = path.basename(real);
+    const relPath = normalizePosix(path.relative(rootDir, currentDir));
+    if (isExcluded(repoName, relPath || repoName, matchers)) {
+      return;
+    }
     if (!seenRepos.has(real)) {
       seenRepos.add(real);
-      found.push({
-        name: path.basename(real),
-        path: real,
-      });
+      found.push({ name: repoName, path: real });
     }
     // Stop descending once inside a git repo to skip nested .git folders/worktrees.
     return;
@@ -65,6 +99,8 @@ function walkDirectory(currentDir, depth, maxDepth, visited, found, seenRepos) {
   for (const entry of entries) {
     if (SKIP_DIRS.has(entry.name)) continue;
     const childPath = path.join(currentDir, entry.name);
+    const relChild = normalizePosix(path.relative(rootDir, childPath));
+    if (isExcluded(entry.name, relChild, matchers)) continue;
 
     let isDir = entry.isDirectory();
     if (entry.isSymbolicLink()) {
@@ -76,12 +112,13 @@ function walkDirectory(currentDir, depth, maxDepth, visited, found, seenRepos) {
     }
     if (!isDir) continue;
 
-    walkDirectory(childPath, depth + 1, maxDepth, visited, found, seenRepos);
+    walkDirectory(childPath, rootDir, depth + 1, maxDepth, visited, found, seenRepos, matchers);
   }
 }
 
-export function discoverRepos(roots, { maxDepth = 3 } = {}) {
+export function discoverRepos(roots, { maxDepth = 3, exclude = [] } = {}) {
   const normalizedDepth = Number.isInteger(maxDepth) && maxDepth >= 0 ? maxDepth : 3;
+  const matchers = compileExcludeMatchers(Array.isArray(exclude) ? exclude : []);
   const visited = new Set();
   const seenRepos = new Set();
   const found = [];
@@ -95,7 +132,7 @@ export function discoverRepos(roots, { maxDepth = 3 } = {}) {
       continue;
     }
     if (!stat.isDirectory()) continue;
-    walkDirectory(absRoot, 0, normalizedDepth, visited, found, seenRepos);
+    walkDirectory(absRoot, absRoot, 0, normalizedDepth, visited, found, seenRepos, matchers);
   }
 
   found.sort((a, b) => a.name.localeCompare(b.name) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));

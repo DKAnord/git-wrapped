@@ -1,20 +1,49 @@
-/* Nordic Obsidian + Warm Brass + Aurora Emerald Design Tokens */
+/* Nordic Obsidian (Default Dark) + Nordic Editorial (Light) Design Tokens */
 
 :root {
+  color-scheme: dark;
+
   --bg: #0c0f0e;
   --bg-deep: #080b0a;
   --surface: #131715;
   --surface-2: #191f1c;
   --surface-hover: #212824;
 
-  --line: rgba(241, 237, 226, 0.10);
-  --line-strong: rgba(241, 237, 226, 0.22);
-  --line-brass: rgba(220, 169, 93, 0.42);
-  --line-emerald: rgba(69, 188, 141, 0.38);
+  --topbar-bg: rgba(12, 15, 14, 0.86);
+  --deckbar-bg: rgba(12, 15, 14, 0.90);
+  --modal-backdrop: rgba(6, 9, 8, 0.78);
+  --tooltip-bg: rgba(12, 15, 14, 0.97);
+  --kpi-bg: rgba(12, 15, 14, 0.56);
+  --code-bg: rgba(241, 237, 226, 0.08);
+  --chip-bg: rgba(241, 237, 226, 0.05);
+  --rail-bg: rgba(241, 237, 226, 0.07);
+  --svg-grid: rgba(241, 237, 226, 0.09);
+  --bar-track: rgba(241, 237, 226, 0.08);
+  --yoy-bar: rgba(241, 237, 226, 0.32);
+  --yoy-line: rgba(241, 237, 226, 0.48);
+
+  --ambient-a: rgba(220, 169, 93, 0.11);
+  --ambient-b: rgba(69, 188, 141, 0.09);
+  --ambient-c: rgba(212, 130, 99, 0.06);
+  --hero-glow-a: rgba(69, 188, 141, 0.12);
+  --hero-glow-b: rgba(220, 169, 93, 0.13);
+  --arch-glow: rgba(220, 169, 93, 0.14);
+
+  --heat-0: rgba(241, 237, 226, 0.06);
+  --heat-1: rgba(69, 188, 141, 0.28);
+  --heat-2: rgba(69, 188, 141, 0.58);
+  --heat-3: rgba(220, 169, 93, 0.68);
+  --heat-4: #ecc480;
+
+  --line: rgba(241, 237, 226, 0.11);
+  --line-strong: rgba(241, 237, 226, 0.23);
+  --line-brass: rgba(220, 169, 93, 0.44);
+  --line-emerald: rgba(69, 188, 141, 0.40);
+  --line-copper: rgba(212, 130, 99, 0.44);
 
   --ink: #f1ede2;
   --ink-muted: #b8b2a4;
-  --ink-dim: #928d81;
+  --ink-dim: #959084;
   --ink-inverse: #0c0f0e;
 
   --brass: #dca95d;
@@ -26,9 +55,21 @@
   --emerald-soft: rgba(69, 188, 141, 0.14);
 
   --copper: #d48263;
+  --copper-ink: #e79d80;
   --copper-soft: rgba(212, 130, 99, 0.14);
 
   --slate: #67b7dc;
+  --vel-stop-top: #45bc8d;
+  --vel-stop-bot: #45bc8d;
+  --vel-line: rgba(236, 196, 128, 0.54);
+  --radar-fill: rgba(69, 188, 141, 0.22);
+  --radar-stroke: #ecc480;
+  --radar-ring: rgba(241, 237, 226, 0.13);
+
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.50);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --scrollbar-thumb: rgba(220, 169, 93, 0.34);
+  --selection-bg: rgba(220, 169, 93, 0.30);
 
   --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", serif;
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
@@ -45,9 +86,80 @@
   --max-w: 1200px;
 }
 
-*, *::before, *::after {
-  box-sizing: border-box;
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f6f2e8;
+  --bg-deep: #e7e0d0;
+  --surface: #ffffff;
+  --surface-2: #efe9dc;
+  --surface-hover: #e5ddcc;
+
+  --topbar-bg: rgba(246, 242, 232, 0.90);
+  --deckbar-bg: rgba(246, 242, 232, 0.92);
+  --modal-backdrop: rgba(21, 26, 23, 0.52);
+  --tooltip-bg: rgba(21, 26, 23, 0.95);
+  --kpi-bg: rgba(255, 255, 255, 0.88);
+  --code-bg: rgba(21, 26, 23, 0.07);
+  --chip-bg: rgba(21, 26, 23, 0.045);
+  --rail-bg: rgba(21, 26, 23, 0.09);
+  --svg-grid: rgba(21, 26, 23, 0.11);
+  --bar-track: rgba(21, 26, 23, 0.09);
+  --yoy-bar: rgba(21, 26, 23, 0.26);
+  --yoy-line: rgba(21, 26, 23, 0.44);
+
+  --ambient-a: rgba(154, 108, 39, 0.10);
+  --ambient-b: rgba(27, 122, 85, 0.08);
+  --ambient-c: rgba(184, 90, 58, 0.06);
+  --hero-glow-a: rgba(27, 122, 85, 0.08);
+  --hero-glow-b: rgba(154, 108, 39, 0.09);
+  --arch-glow: rgba(154, 108, 39, 0.10);
+
+  --heat-0: #e7e0d0;
+  --heat-1: #b8dfc9;
+  --heat-2: #5fb48d;
+  --heat-3: #c58f3d;
+  --heat-4: #8f5f16;
+
+  --line: rgba(21, 26, 23, 0.12);
+  --line-strong: rgba(21, 26, 23, 0.24);
+  --line-brass: rgba(154, 108, 39, 0.44);
+  --line-emerald: rgba(27, 122, 85, 0.40);
+  --line-copper: rgba(184, 90, 58, 0.44);
+
+  --ink: #151a17;
+  --ink-muted: #4a5049;
+  --ink-dim: #626861;
+  --ink-inverse: #ffffff;
+
+  --brass: #9a6c27;
+  --brass-bright: #7a5216;
+  --brass-soft: rgba(154, 108, 39, 0.12);
+
+  --emerald: #1b7a55;
+  --emerald-bright: #146142;
+  --emerald-soft: rgba(27, 122, 85, 0.11);
+
+  --copper: #b85a3a;
+  --copper-ink: #923f24;
+  --copper-soft: rgba(184, 90, 58, 0.11);
+
+  --slate: #246888;
+  --vel-stop-top: #1b7a55;
+  --vel-stop-bot: #47a57e;
+  --vel-line: rgba(122, 82, 22, 0.56);
+  --radar-fill: rgba(27, 122, 85, 0.20);
+  --radar-stroke: #9a6c27;
+  --radar-ring: rgba(21, 26, 23, 0.14);
+
+  --shadow-lg: 0 20px 48px rgba(21, 26, 23, 0.16);
+  --shadow-sm: 0 8px 24px rgba(21, 26, 23, 0.12);
+  --scrollbar-thumb: rgba(154, 108, 39, 0.36);
+  --selection-bg: rgba(154, 108, 39, 0.22);
 }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html {
   background: var(--bg);
@@ -58,7 +170,7 @@ html {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
-  scrollbar-color: rgba(220, 169, 93, 0.32) var(--bg-deep);
+  scrollbar-color: var(--scrollbar-thumb) var(--bg-deep);
   scrollbar-width: thin;
 }
 
@@ -69,26 +181,14 @@ body {
   color: var(--ink);
   overflow-x: clip;
   position: relative;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-::selection {
-  background: rgba(220, 169, 93, 0.30);
-  color: var(--ink);
-}
+::selection { background: var(--selection-bg); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
-:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
+.tabular { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 .skip-link {
   position: fixed;
@@ -103,10 +203,7 @@ body {
   text-decoration: none;
   transition: top 0.15s ease;
 }
-
-.skip-link:focus {
-  top: 12px;
-}
+.skip-link:focus { top: 12px; }
 
 .sr-only {
   position: absolute;
@@ -123,7 +220,7 @@ body {
 code {
   font-family: var(--font-mono);
   font-size: 0.9em;
-  background: rgba(241, 237, 226, 0.08);
+  background: var(--code-bg);
   padding: 0.12em 0.38em;
   border-radius: 5px;
   color: var(--brass-bright);

@@ -1,83 +1,104 @@
 (function initCard(global) {
   "use strict";
   const GW = (global.GW = global.GW || {});
-  const { fmtNum } = GW.loader;
+  const fmtNum = (n) => (GW.loader && GW.loader.fmtNum ? GW.loader.fmtNum(n) : String(Math.round(Number(n) || 0)));
 
-  const THEMES = {
+  const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
+  const SANS = 'ui-sans-serif, -apple-system, "Segoe UI", sans-serif';
+  const SERIF = 'Georgia, "Palatino Linotype", serif';
+
+  const CARD_THEMES = {
     dark: {
-      bgTop: "#090b0a",
-      bgBottom: "#121714",
-      glowBrass: "rgba(220, 169, 93, 0.22)",
-      glowEmerald: "rgba(69, 188, 141, 0.18)",
-      cardBg: "rgba(19, 23, 21, 0.90)",
-      line: "rgba(241, 237, 226, 0.12)",
-      lineAccent: "rgba(220, 169, 93, 0.55)",
-      ink: "#f1ede2",
-      muted: "#b8b2a4",
-      dim: "#8f8a7d",
-      brass: "#dca95d",
-      brassBright: "#ecc480",
-      emerald: "#45bc8d",
-      emeraldSoft: "rgba(69, 188, 141, 0.16)",
-      brassSoft: "rgba(220, 169, 93, 0.16)",
-      tileBg: "rgba(12, 15, 14, 0.65)",
-      barTrack: "rgba(241, 237, 226, 0.10)",
+      bgTop: "#090b0a", bgBottom: "#121714",
+      glowBrass: "rgba(220, 169, 93, 0.22)", glowEmerald: "rgba(69, 188, 141, 0.18)",
+      cardBg: "rgba(19, 23, 21, 0.92)", cardSolid: "#131715",
+      line: "rgba(241, 237, 226, 0.13)", lineHex: "#2e3330", lineAccent: "rgba(220, 169, 93, 0.56)",
+      ink: "#f4f0e6", muted: "#c2bcb0", dim: "#9c978a",
+      brass: "#e0ad5f", brassBright: "#f1ca87", emerald: "#4ac797", copper: "#e08763",
+      emeraldSoft: "rgba(74, 199, 151, 0.16)", brassSoft: "rgba(224, 173, 95, 0.16)", copperSoft: "rgba(224, 135, 99, 0.16)",
+      tileBg: "rgba(12, 15, 14, 0.68)", tileSolid: "#0c0f0e",
+      barTrack: "rgba(241, 237, 226, 0.12)", trackHex: "#2a2f2c", prevBar: "rgba(194, 188, 176, 0.30)",
+      heat: ["#1c211f", "#1e4437", "#266e54", "#35a179", "#e0ad5f"],
     },
     light: {
-      bgTop: "#f5f1e7",
-      bgBottom: "#e9e2d3",
-      glowBrass: "rgba(181, 128, 42, 0.14)",
-      glowEmerald: "rgba(28, 124, 87, 0.12)",
-      cardBg: "rgba(255, 252, 245, 0.92)",
-      line: "rgba(20, 25, 23, 0.12)",
-      lineAccent: "rgba(154, 108, 39, 0.50)",
-      ink: "#151a17",
-      muted: "#4d524c",
-      dim: "#6c7069",
-      brass: "#9a6c27",
-      brassBright: "#855a1c",
-      emerald: "#1c7c57",
-      emeraldSoft: "rgba(28, 124, 87, 0.12)",
-      brassSoft: "rgba(154, 108, 39, 0.12)",
-      tileBg: "rgba(235, 228, 212, 0.55)",
-      barTrack: "rgba(20, 25, 23, 0.10)",
+      bgTop: "#f6f2e8", bgBottom: "#e9e2d2",
+      glowBrass: "rgba(154, 108, 39, 0.13)", glowEmerald: "rgba(27, 122, 85, 0.11)",
+      cardBg: "rgba(255, 253, 248, 0.94)", cardSolid: "#fffdf8",
+      line: "rgba(21, 26, 23, 0.13)", lineHex: "#d9d2c4", lineAccent: "rgba(145, 99, 31, 0.50)",
+      ink: "#151a17", muted: "#4a5049", dim: "#5c625b",
+      brass: "#91631f", brassBright: "#7a5116", emerald: "#176e4c", copper: "#a64c2d",
+      emeraldSoft: "rgba(23, 110, 76, 0.12)", brassSoft: "rgba(145, 99, 31, 0.12)", copperSoft: "rgba(166, 76, 45, 0.12)",
+      tileBg: "rgba(237, 231, 217, 0.68)", tileSolid: "#efe9dc",
+      barTrack: "rgba(21, 26, 23, 0.11)", trackHex: "#dfd8c8", prevBar: "rgba(74, 80, 73, 0.25)",
+      heat: ["#e7e0d2", "#b9decb", "#77be9e", "#2b8a64", "#91631f"],
     },
   };
 
   function roundRect(ctx, x, y, w, h, r) {
+    const rw = Math.max(0, w);
+    const rh = Math.max(0, h);
+    const rad = Math.max(0, Math.min(r, rw / 2, rh / 2));
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + rw, y, x + rw, y + rh, rad);
+    ctx.arcTo(x + rw, y + rh, x, y + rh, rad);
+    ctx.arcTo(x, y + rh, x, y, rad);
+    ctx.arcTo(x, y, x + rw, y, rad);
     ctx.closePath();
   }
 
   function truncate(ctx, text, maxW) {
     const str = String(text || "");
+    if (maxW <= 0) return "";
     if (ctx.measureText(str).width <= maxW) return str;
     let out = str;
-    while (out.length > 1 && ctx.measureText(`${out}...`).width > maxW) {
-      out = out.slice(0, -1);
-    }
-    return `${out}...`;
+    while (out.length > 1 && ctx.measureText(`${out}…`).width > maxW) out = out.slice(0, -1);
+    return `${out}…`;
+  }
+
+  function box(ctx, x, y, w, h, r, fill, stroke, lw = 1) {
+    roundRect(ctx, x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  function txt(ctx, text, x, y, fill, font, align = "left") {
+    ctx.fillStyle = fill;
+    ctx.font = font;
+    ctx.textAlign = align;
+    ctx.fillText(text, x, y);
+    if (align !== "left") ctx.textAlign = "left";
+  }
+
+  function pill(ctx, x, y, label, fg, bg, stroke, h = 30) {
+    ctx.font = `600 12px ${MONO}`;
+    const w = ctx.measureText(label).width + 28;
+    box(ctx, x, y, w, h, h / 2, bg, stroke, 1);
+    txt(ctx, label, x + 14, y + h / 2 + 4, fg, `600 12px ${MONO}`);
+    return w;
   }
 
   function drawShareCard(canvas, report, options) {
     const ctx = canvas.getContext("2d");
     const W = 1200;
     const H = 675;
-    if (canvas.width !== W || canvas.height !== H) {
-      canvas.width = W;
-      canvas.height = H;
-    }
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
 
-    const theme = THEMES[options.theme === "light" ? "light" : "dark"];
-    const hideRepos = Boolean(options.hideRepos);
-    const displayHandle = (options.handle || report.meta.handle || "@builder").trim() || "@builder";
+    const opts = options || {};
+    const rep = report || {};
+    const meta = rep.meta || {};
+    const totals = rep.totals || {};
+    const streaks = rep.streaks || {};
+    const arch = rep.archetype || {};
+    const monthly = Array.isArray(rep.monthly) ? rep.monthly : [];
+    const yoy = rep.yoy && typeof rep.yoy === "object" ? rep.yoy : null;
+    const year = meta.year || 2026;
+    const theme = CARD_THEMES[opts.theme === "light" ? "light" : "dark"];
+    const hideRepos = Boolean(opts.hideRepos);
+    const displayHandle = String(opts.handle || meta.handle || "@builder").trim() || "@builder";
+    const tagline = String(opts.tagline || "").trim() || arch.tagline || "Consistent craft, commit by commit.";
 
-    // Backdrop gradient + ambient glows
+    // Backdrop gradient, ambient glows, editorial dot grid
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, theme.bgTop);
     bg.addColorStop(1, theme.bgBottom);
@@ -85,186 +106,109 @@
     ctx.fillRect(0, 0, W, H);
 
     const g1 = ctx.createRadialGradient(180, 90, 20, 180, 90, 520);
-    g1.addColorStop(0, theme.glowBrass);
-    g1.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, W, H);
+    g1.addColorStop(0, theme.glowBrass); g1.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
 
     const g2 = ctx.createRadialGradient(1040, 560, 20, 1040, 560, 480);
-    g2.addColorStop(0, theme.glowEmerald);
-    g2.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, W, H);
+    g2.addColorStop(0, theme.glowEmerald); g2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
 
-    // Subtle dot grid
     ctx.fillStyle = theme.line;
-    for (let x = 44; x < W; x += 48) {
-      for (let y = 44; y < H; y += 48) {
-        ctx.fillRect(x, y, 1.5, 1.5);
-      }
+    for (let x = 44; x < W; x += 48) for (let y = 44; y < H; y += 48) ctx.fillRect(x, y, 1.5, 1.5);
+
+    box(ctx, 42, 38, W - 84, H - 76, 22, theme.cardBg, theme.lineAccent, 1.6);
+
+    // Header row: eyebrow + optional YoY delta pill + privacy/meta indicator
+    const eyebrow = `GIT WRAPPED · ${year}`;
+    txt(ctx, eyebrow, 84, 96, theme.brass, `600 14px ${MONO}`);
+    if (yoy && Number.isFinite(Number(yoy.commitsDeltaPct))) {
+      const delta = Math.round(Number(yoy.commitsDeltaPct));
+      const isUp = delta >= 0;
+      const ebW = ctx.measureText(eyebrow).width;
+      pill(ctx, 102 + ebW, 76, `${delta > 0 ? "+" : ""}${delta}% vs ${yoy.prevYear || year - 1}`,
+        isUp ? theme.emerald : theme.copper, isUp ? theme.emeraldSoft : theme.copperSoft, isUp ? theme.emerald : theme.copper, 28);
     }
-
-    // Main frame card
-    roundRect(ctx, 42, 38, W - 84, H - 76, 22);
-    ctx.fillStyle = theme.cardBg;
-    ctx.fill();
-    ctx.strokeStyle = theme.lineAccent;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // Header row
-    ctx.fillStyle = theme.brass;
-    ctx.font = '600 14px ui-monospace, "SF Mono", Menlo, monospace';
-    ctx.fillText(`GIT WRAPPED · ${report.meta.year}`, 84, 96);
 
     if (hideRepos) {
-      roundRect(ctx, 900, 74, 214, 32, 16);
-      ctx.fillStyle = theme.emeraldSoft;
-      ctx.fill();
-      ctx.strokeStyle = theme.emerald;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = theme.emerald;
-      ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
-      ctx.textAlign = "center";
-      ctx.fillText("PRIVACY MODE ACTIVE", 1007, 94);
-      ctx.textAlign = "left";
+      ctx.font = `600 12px ${MONO}`;
+      const pw = ctx.measureText("PRIVACY MODE ACTIVE").width + 28;
+      pill(ctx, 1116 - pw, 74, "PRIVACY MODE ACTIVE", theme.emerald, theme.emeraldSoft, theme.emerald, 32);
     } else {
-      ctx.fillStyle = theme.dim;
-      ctx.font = '500 14px ui-monospace, "SF Mono", Menlo, monospace';
-      ctx.textAlign = "right";
-      ctx.fillText(`${report.totals.repos} repos · ${report.meta.timezone}`, 1116, 96);
-      ctx.textAlign = "left";
+      txt(ctx, `${totals.repos || 0} repos · ${meta.timezone || "UTC"}`, 1116, 96, theme.dim, `500 14px ${MONO}`, "right");
     }
 
-    // Title + Handle + Archetype pill
-    ctx.fillStyle = theme.ink;
-    ctx.font = '400 58px Georgia, "Palatino Linotype", serif';
-    ctx.fillText(truncate(ctx, displayHandle, 760), 84, 166);
+    // Handle, tagline & archetype pill
+    ctx.font = `400 58px ${SERIF}`;
+    txt(ctx, truncate(ctx, displayHandle, 980), 84, 166, theme.ink, ctx.font);
+    ctx.font = `400 20px ${SANS}`;
+    txt(ctx, truncate(ctx, tagline, 1020), 84, 204, theme.muted, ctx.font);
 
-    ctx.fillStyle = theme.muted;
-    ctx.font = '400 21px ui-sans-serif, -apple-system, "Segoe UI", sans-serif';
-    ctx.fillText(`${report.archetype.tagline}`, 84, 206);
-
-    const pillLabel = `ARCHETYPE · ${report.archetype.name.toUpperCase()}`;
-    ctx.font = '600 13px ui-monospace, "SF Mono", Menlo, monospace';
-    const pillW = Math.min(460, ctx.measureText(pillLabel).width + 36);
-    roundRect(ctx, 84, 226, pillW, 34, 17);
-    ctx.fillStyle = theme.brassSoft;
-    ctx.fill();
-    ctx.strokeStyle = theme.lineAccent;
-    ctx.stroke();
-    ctx.fillStyle = theme.brassBright;
-    ctx.fillText(pillLabel, 102, 248);
+    ctx.font = `600 13px ${MONO}`;
+    const archLabel = truncate(ctx, `ARCHETYPE · ${String(arch.name || "Steady Craftsperson").toUpperCase()}`, 444);
+    const pillW = ctx.measureText(archLabel).width + 36;
+    box(ctx, 84, 224, pillW, 34, 17, theme.brassSoft, theme.lineAccent, 1);
+    txt(ctx, archLabel, 102, 246, theme.brassBright, `600 13px ${MONO}`);
 
     // 4 KPI Tiles
-    const peakMonth = report.monthly.reduce((b, m) => (m.commits > b.commits ? m : b), report.monthly[0] || { label: "Jan", commits: 0 });
+    const peak = monthly.reduce((b, m) => ((m.commits || 0) > (b.commits || 0) ? m : b), monthly[0] || { label: "Jan", commits: 0 });
     const kpis = [
-      { label: "COMMITS", value: fmtNum(report.totals.commits), sub: `${report.totals.avgCommitsPerActiveDay}/active day` },
-      { label: "ACTIVE DAYS", value: fmtNum(report.totals.activeDays), sub: `Peak ${report.totals.peakWeekday} ${report.totals.peakHour}:00` },
-      { label: "LONGEST STREAK", value: `${report.streaks.longest}d`, sub: `${report.totals.releaseTags} release tags` },
-      { label: "PEAK MONTH", value: peakMonth.label, sub: `${fmtNum(peakMonth.commits)} commits` },
+      { label: "COMMITS", value: fmtNum(totals.commits), sub: `${totals.avgCommitsPerActiveDay || 0}/active day` },
+      { label: "ACTIVE DAYS", value: fmtNum(totals.activeDays), sub: `Peak ${totals.peakWeekday || "Mon"} ${String(totals.peakHour ?? "00").padStart(2, "0")}:00` },
+      { label: "LONGEST STREAK", value: `${streaks.longest || 0}d`, sub: `${totals.releaseTags || 0} release tags` },
+      { label: "PEAK MONTH", value: peak.label || "Jan", sub: `${fmtNum(peak.commits)} commits` },
     ];
-    const tileW = 246;
-    const tileGap = 16;
-    kpis.forEach((k, idx) => {
-      const tx = 84 + idx * (tileW + tileGap);
-      const ty = 286;
-      roundRect(ctx, tx, ty, tileW, 110, 14);
-      ctx.fillStyle = theme.tileBg;
-      ctx.fill();
-      ctx.strokeStyle = theme.line;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = theme.dim;
-      ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
-      ctx.fillText(k.label, tx + 20, ty + 30);
-
-      ctx.fillStyle = idx === 0 ? theme.brassBright : theme.ink;
-      ctx.font = '400 38px Georgia, "Palatino Linotype", serif';
-      ctx.fillText(k.value, tx + 20, ty + 74);
-
-      ctx.fillStyle = theme.muted;
-      ctx.font = '400 14px ui-sans-serif, -apple-system, "Segoe UI", sans-serif';
-      ctx.fillText(k.sub, tx + 20, ty + 96);
+    kpis.forEach((k, i) => {
+      const tx = 84 + i * 262;
+      box(ctx, tx, 286, 246, 110, 14, theme.tileBg, theme.line, 1);
+      txt(ctx, k.label, tx + 20, 316, theme.dim, `600 12px ${MONO}`);
+      ctx.font = `400 38px ${SERIF}`;
+      txt(ctx, truncate(ctx, k.value, 210), tx + 20, 360, i === 0 ? theme.brassBright : theme.ink, ctx.font);
+      ctx.font = `400 14px ${SANS}`;
+      txt(ctx, truncate(ctx, k.sub, 210), tx + 20, 382, theme.muted, ctx.font);
     });
 
     // Bottom Left: Top Languages
-    ctx.fillStyle = theme.dim;
-    ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
-    ctx.fillText("TOP LANGUAGES", 84, 434);
-    const langs = report.languages.slice(0, 3);
-    langs.forEach((lang, idx) => {
-      const y = 462 + idx * 38;
-      ctx.fillStyle = theme.ink;
-      ctx.font = '500 15px ui-sans-serif, -apple-system, "Segoe UI", sans-serif';
-      ctx.fillText(lang.name, 84, y);
-      ctx.fillStyle = theme.muted;
-      ctx.font = '500 13px ui-monospace, "SF Mono", Menlo, monospace';
-      ctx.textAlign = "right";
-      ctx.fillText(`${lang.sharePct.toFixed(1)}%`, 420, y);
-      ctx.textAlign = "left";
-      roundRect(ctx, 84, y + 8, 336, 9, 4.5);
-      ctx.fillStyle = theme.barTrack;
-      ctx.fill();
-      roundRect(ctx, 84, y + 8, Math.max(8, (336 * Math.min(100, lang.sharePct)) / 100), 9, 4.5);
-      ctx.fillStyle = lang.color || theme.emerald;
-      ctx.fill();
+    txt(ctx, "TOP LANGUAGES", 84, 434, theme.dim, `600 12px ${MONO}`);
+    (Array.isArray(rep.languages) ? rep.languages : []).slice(0, 3).forEach((lang, i) => {
+      const y = 462 + i * 38;
+      ctx.font = `500 15px ${SANS}`;
+      txt(ctx, truncate(ctx, lang.name || "Other", 240), 84, y, theme.ink, ctx.font);
+      txt(ctx, `${Number(lang.sharePct || 0).toFixed(1)}%`, 420, y, theme.muted, `500 13px ${MONO}`, "right");
+      box(ctx, 84, y + 8, 336, 9, 4.5, theme.barTrack);
+      box(ctx, 84, y + 8, Math.max(8, (336 * Math.min(100, Number(lang.sharePct) || 0)) / 100), 9, 4.5, lang.color || theme.emerald);
     });
 
-    // Bottom Middle: Top Repositories (respects privacy toggle)
-    ctx.fillStyle = theme.dim;
-    ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
-    ctx.fillText(hideRepos ? "PORTFOLIO (REDACTED)" : "TOP REPOSITORIES", 464, 434);
-    const repos = report.repos.slice(0, 3);
-    repos.forEach((repo, idx) => {
-      const y = 462 + idx * 38;
-      const label = hideRepos ? `Private Repo #${idx + 1}` : repo.name;
-      ctx.fillStyle = hideRepos ? theme.muted : theme.ink;
-      ctx.font = '500 15px ui-monospace, "SF Mono", Menlo, monospace';
-      ctx.fillText(truncate(ctx, label, 225), 464, y);
-      ctx.fillStyle = theme.emerald;
-      ctx.textAlign = "right";
-      ctx.fillText(`${repo.commits} (${repo.sharePct.toFixed(0)}%)`, 774, y);
-      ctx.textAlign = "left";
+    // Bottom Middle: Top Repositories (strictly redacted in Privacy Mode)
+    txt(ctx, hideRepos ? "PORTFOLIO (REDACTED)" : "TOP REPOSITORIES", 464, 434, theme.dim, `600 12px ${MONO}`);
+    (Array.isArray(rep.repos) ? rep.repos : []).slice(0, 3).forEach((repo, i) => {
+      const y = 462 + i * 38;
+      ctx.font = `500 15px ${MONO}`;
+      txt(ctx, truncate(ctx, hideRepos ? `Private Repo #${i + 1}` : repo.name || "repository", 210), 464, y, hideRepos ? theme.muted : theme.ink, ctx.font);
+      txt(ctx, `${fmtNum(repo.commits)} (${Number(repo.sharePct || 0).toFixed(0)}%)`, 774, y, theme.emerald, `500 15px ${MONO}`, "right");
     });
 
-    // Bottom Right: 12-Month Velocity Mini Bars
-    ctx.fillStyle = theme.dim;
-    ctx.font = '600 12px ui-monospace, "SF Mono", Menlo, monospace';
-    ctx.fillText("MONTHLY RHYTHM", 818, 434);
-    const maxM = Math.max(1, ...report.monthly.map((m) => m.commits));
-    const bx0 = 818;
-    const byBase = 554;
-    const maxBH = 92;
-    report.monthly.forEach((m, i) => {
-      const h = Math.max(5, (m.commits / maxM) * maxBH);
-      const x = bx0 + i * 25;
-      roundRect(ctx, x, byBase - h, 18, h, 4);
-      ctx.fillStyle = m.commits === maxM ? theme.brass : theme.emerald;
-      ctx.fill();
-      if (i % 3 === 0) {
-        ctx.fillStyle = theme.dim;
-        ctx.font = '500 10px ui-monospace, "SF Mono", Menlo, monospace';
-        ctx.fillText(m.label.slice(0, 1), x + 5, byBase + 16);
+    // Bottom Right: 12-Month Rhythm Bars (+ optional YoY ghost bars)
+    txt(ctx, "MONTHLY RHYTHM", 818, 434, theme.dim, `600 12px ${MONO}`);
+    const prev = yoy && Array.isArray(yoy.monthlyPrev) ? yoy.monthlyPrev : null;
+    const maxCurr = Math.max(1, ...monthly.map((m) => Number(m.commits) || 0));
+    const maxAll = Math.max(maxCurr, ...(prev ? prev.map((v) => Number(v) || 0) : [0]));
+    monthly.forEach((m, i) => {
+      const x = 818 + i * 25;
+      const cur = Number(m.commits) || 0;
+      if (prev && Number(prev[i]) > 0) {
+        const ph = Math.max(3, (Number(prev[i]) / maxAll) * 92);
+        box(ctx, x, 554 - ph, 18, ph, 3, theme.prevBar);
       }
+      const h = Math.max(4, (cur / maxAll) * 92);
+      box(ctx, x + (prev ? 3 : 0), 554 - h, prev ? 12 : 18, h, 3.5, cur === maxCurr && cur > 0 ? theme.brass : theme.emerald);
+      if (i % 3 === 0) txt(ctx, String(m.label || "").slice(0, 1), x + 5, 570, theme.dim, `500 10px ${MONO}`);
     });
 
     // Footer divider & attribution
-    ctx.strokeStyle = theme.line;
-    ctx.beginPath();
-    ctx.moveTo(84, 588);
-    ctx.lineTo(1116, 588);
-    ctx.stroke();
-
-    ctx.fillStyle = theme.dim;
-    ctx.font = '500 13px ui-monospace, "SF Mono", Menlo, monospace';
-    ctx.fillText("git-wrapped · zero-dependency · 100% local & offline", 84, 616);
-    ctx.textAlign = "right";
-    ctx.fillStyle = theme.brass;
-    ctx.fillText(`${report.meta.year} YEAR IN REVIEW`, 1116, 616);
-    ctx.textAlign = "left";
+    ctx.strokeStyle = theme.line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(84, 588); ctx.lineTo(1116, 588); ctx.stroke();
+    txt(ctx, "git-wrapped · zero-dependency · 100% local & offline", 84, 616, theme.dim, `500 13px ${MONO}`);
+    txt(ctx, `${year} YEAR IN REVIEW`, 1116, 616, theme.brass, `500 13px ${MONO}`, "right");
   }
 
   function downloadCardPng(canvas, year) {
@@ -274,22 +218,16 @@
         if (!blob) return;
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, "image/png");
     } else {
       const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      a.href = canvas.toDataURL("image/png"); a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
     }
   }
 
-  GW.card = { drawShareCard, downloadCardPng };
+  GW.card = { CARD_THEMES, roundRect, truncate, drawShareCard, downloadCardPng };
 })(window);

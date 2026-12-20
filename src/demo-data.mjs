@@ -91,7 +91,8 @@ const DEMO_REPOS = [
   },
 ];
 
-const MONTHLY_TARGET = [42, 49, 64, 58, 72, 66, 48, 53, 79, 86, 68, 57];
+const CURRENT_YEAR_TARGETS = [42, 49, 64, 58, 72, 66, 48, 53, 79, 86, 68, 57];
+const PREV_YEAR_TARGETS = [31, 36, 46, 42, 52, 48, 35, 39, 57, 62, 49, 43];
 
 function pickWeighted(rng, list) {
   const total = list.reduce((sum, item) => sum + item.weight, 0);
@@ -113,12 +114,106 @@ function pad2(n) {
 
 function pickHour(rng) {
   const r = rng();
-  // Distinct late-evening builder signature (~42% in 21:00–03:59).
-  if (r < 0.34) return 21 + Math.floor(rng() * 3); // 21, 22, 23
-  if (r < 0.44) return Math.floor(rng() * 2); // 00, 01
-  if (r < 0.62) return 9 + Math.floor(rng() * 4); // 09-12
-  if (r < 0.86) return 14 + Math.floor(rng() * 5); // 14-18
-  return 19 + Math.floor(rng() * 2); // 19-20
+  // Distinct late-evening builder signature (~42% in 21:00-03:59).
+  if (r < 0.34) return 21 + Math.floor(rng() * 3);
+  if (r < 0.44) return Math.floor(rng() * 2);
+  if (r < 0.62) return 9 + Math.floor(rng() * 4);
+  if (r < 0.86) return 14 + Math.floor(rng() * 5);
+  return 19 + Math.floor(rng() * 2);
+}
+
+function pickCommitSize(rng) {
+  const r = rng();
+  if (r < 0.2) {
+    return { additions: 2 + Math.floor(rng() * 5), deletions: 1 + Math.floor(rng() * 3) };
+  }
+  if (r < 0.56) {
+    return { additions: 8 + Math.floor(rng() * 24), deletions: 3 + Math.floor(rng() * 14) };
+  }
+  if (r < 0.88) {
+    return { additions: 38 + Math.floor(rng() * 125), deletions: 14 + Math.floor(rng() * 68) };
+  }
+  return { additions: 190 + Math.floor(rng() * 230), deletions: 70 + Math.floor(rng() * 150) };
+}
+
+function makeFakeHash(seq) {
+  return seq.toString(16).padStart(40, "a");
+}
+
+function generateYearCommits({ rng, targetYear, monthlyTargets, streakLength, streakStartDay, nextSeq }) {
+  const commits = [];
+  let seq = nextSeq;
+
+  for (let m = 1; m <= 12; m += 1) {
+    const dim = daysInMonth(targetYear, m);
+    const count = monthlyTargets[m - 1];
+    for (let i = 0; i < count; i += 1) {
+      const burstBias = m === 10 && i < 14 ? 14 : 1 + Math.floor(rng() * dim);
+      const day = Math.min(dim, burstBias);
+      const hour = pickHour(rng);
+      const min = Math.floor(rng() * 60);
+      const repo = pickWeighted(rng, DEMO_REPOS);
+      const subject = repo.subjects[Math.floor(rng() * repo.subjects.length)];
+      const { additions, deletions } = pickCommitSize(rng);
+      const ext = repo.exts[Math.floor(rng() * repo.exts.length)];
+      const secondaryExt = repo.exts[Math.floor(rng() * repo.exts.length)];
+
+      const extStats = {
+        [ext]: {
+          added: Math.round(additions * 0.72),
+          deleted: Math.round(deletions * 0.7),
+          touches: 1 + Math.floor(rng() * 3),
+        },
+      };
+      if (secondaryExt !== ext) {
+        extStats[secondaryExt] = {
+          added: Math.round(additions * 0.28),
+          deleted: Math.round(deletions * 0.3),
+          touches: 1,
+        };
+      }
+
+      const fullHash = makeFakeHash(seq++);
+      commits.push({
+        repo: repo.name,
+        fullHash,
+        hash: fullHash.slice(0, 12),
+        authorName: "Alex Rivera",
+        authorEmail: "alex@example.invalid",
+        isoDate: `${targetYear}-${pad2(m)}-${pad2(day)}T${pad2(hour)}:${pad2(min)}:00Z`,
+        subject,
+        additions,
+        deletions,
+        filesChanged: 1 + Math.floor(rng() * 5),
+        extStats,
+      });
+    }
+  }
+
+  for (let offset = 0; offset < streakLength; offset += 1) {
+    const dt = new Date(Date.UTC(targetYear, 8, streakStartDay + offset, 22, 15, 0));
+    const repo = DEMO_REPOS[offset % DEMO_REPOS.length];
+    const additions = 48 + offset * 4;
+    const deletions = 18 + offset * 2;
+    const fullHash = makeFakeHash(seq++);
+    commits.push({
+      repo: repo.name,
+      fullHash,
+      hash: fullHash.slice(0, 12),
+      authorName: "Alex Rivera",
+      authorEmail: "alex@example.invalid",
+      isoDate: dt.toISOString(),
+      subject: repo.subjects[offset % repo.subjects.length],
+      additions,
+      deletions,
+      filesChanged: 2 + (offset % 3),
+      extStats: {
+        [repo.exts[0]]: { added: additions, deleted: deletions, touches: 2 },
+      },
+    });
+  }
+
+  return { commits, nextSeq: seq };
 }
 
 export function buildDemoReport({
@@ -129,75 +224,27 @@ export function buildDemoReport({
   timezone = "UTC",
 } = {}) {
   const rng = mulberry32(20260419);
-  const commits = [];
-  let seq = 1;
 
-  for (let m = 1; m <= 12; m += 1) {
-    const dim = daysInMonth(year, m);
-    const count = MONTHLY_TARGET[m - 1];
-    for (let i = 0; i < count; i += 1) {
-      // Cluster commits naturally across active days with a stronger October sprint.
-      const burstBias = m === 10 && i < 14 ? 14 : 1 + Math.floor(rng() * dim);
-      const day = Math.min(dim, burstBias);
-      const hour = pickHour(rng);
-      const min = Math.floor(rng() * 60);
-      const repo = pickWeighted(rng, DEMO_REPOS);
-      const subject = repo.subjects[Math.floor(rng() * repo.subjects.length)];
-      const additions = 12 + Math.floor(rng() * (subject.startsWith("feat") ? 210 : 88));
-      const deletions = 4 + Math.floor(rng() * (subject.startsWith("refactor") ? 145 : 46));
-      const extPick = repo.exts[Math.floor(rng() * repo.exts.length)];
-      const ext = extPick === ".test.ts" ? ".ts" : extPick;
-      const secondaryExt = repo.exts[Math.floor(rng() * repo.exts.length)];
-      const secClean = secondaryExt === ".test.ts" ? ".ts" : secondaryExt;
-
-      const extStats = {
-        [ext]: { added: Math.round(additions * 0.72), deleted: Math.round(deletions * 0.7), touches: 1 + Math.floor(rng() * 3) },
-      };
-      if (secClean !== ext) {
-        extStats[secClean] = {
-          added: Math.round(additions * 0.28),
-          deleted: Math.round(deletions * 0.3),
-          touches: 1,
-        };
-      }
-
-      commits.push({
-        repo: repo.name,
-        hash: (seq++).toString(16).padStart(7, "0"),
-        authorName: "Alex Rivera",
-        authorEmail: "alex@example.invalid",
-        isoDate: `${year}-${pad2(m)}-${pad2(day)}T${pad2(hour)}:${pad2(min)}:00Z`,
-        subject,
-        additions,
-        deletions,
-        filesChanged: 1 + Math.floor(rng() * 5),
-        extStats,
-      });
-    }
-  }
-
-  // Guarantee a memorable 19-day streak in September-October.
-  for (let offset = 0; offset < 19; offset += 1) {
-    const dt = new Date(Date.UTC(year, 8, 22 + offset, 22, 15, 0));
-    const isoDate = dt.toISOString();
-    const repo = DEMO_REPOS[offset % DEMO_REPOS.length];
-    commits.push({
-      repo: repo.name,
-      hash: (seq++).toString(16).padStart(7, "0"),
-      authorName: "Alex Rivera",
-      authorEmail: "alex@example.invalid",
-      isoDate,
-      subject: repo.subjects[offset % repo.subjects.length],
-      additions: 48 + offset * 4,
-      deletions: 18 + offset * 2,
-      filesChanged: 2 + (offset % 3),
-      extStats: {
-        [repo.exts[0] === ".test.ts" ? ".ts" : repo.exts[0]]: { added: 48 + offset * 4, deleted: 18 + offset * 2, touches: 2 },
-      },
-    });
-  }
+  const prev = generateYearCommits({
+    rng,
+    targetYear: year - 1,
+    monthlyTargets: PREV_YEAR_TARGETS,
+    streakLength: 14,
+    streakStartDay: 10,
+    nextSeq: 1,
+  });
+  const curr = generateYearCommits({
+    rng,
+    targetYear: year,
+    monthlyTargets: CURRENT_YEAR_TARGETS,
+    streakLength: 19,
+    streakStartDay: 22,
+    nextSeq: prev.nextSeq,
+  });
 
   const tags = [
+    { repo: "tempo-cli", name: "v1.0.0", isoDate: `${year - 1}-05-12T20:10:00Z`, subject: "Previous year milestone" },
+    { repo: "pulse-router", name: "v1.0.0", isoDate: `${year - 1}-11-04T21:00:00Z`, subject: "Initial router release" },
     { repo: "tempo-cli", name: "v1.4.0", isoDate: `${year}-02-18T21:40:00Z`, subject: "Streaming tables and watch mode" },
     { repo: "lattice-orm", name: "v0.9.0", isoDate: `${year}-04-27T22:10:00Z`, subject: "Lateral joins and rollback safety" },
     { repo: "pytrace-lite", name: "v0.5.0", isoDate: `${year}-06-14T23:05:00Z`, subject: "Zero-dependency NDJSON trace export" },
@@ -207,9 +254,10 @@ export function buildDemoReport({
   ];
 
   return analyzeCommits({
-    commits,
+    commits: [...prev.commits, ...curr.commits],
     tags,
     year,
+    compareYear: year - 1,
     timezone,
     anonymize,
     title: title || `Git Wrapped ${year}`,
