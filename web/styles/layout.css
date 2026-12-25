@@ -163,13 +163,13 @@ body.mode-overview .stage {
   bottom: 0;
   left: 0;
   right: 0;
-  height: var(--deckbar-h);
+  height: calc(var(--deckbar-h) + env(safe-area-inset-bottom, 0px));
   z-index: 100;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
-  padding: 0 24px;
+  padding: 0 24px env(safe-area-inset-bottom, 0px);
   background: var(--deckbar-bg);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
@@ -269,7 +269,7 @@ body.mode-overview .stage {
     padding: calc(var(--topbar-h) + 16px) 12px calc(var(--deckbar-h) + 22px);
   }
   .deck-controls {
-    padding: 0 12px;
+    padding: 0 12px env(safe-area-inset-bottom, 0px);
     grid-template-columns: auto 1fr;
   }
   .deck-hint,

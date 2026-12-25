@@ -124,12 +124,13 @@ export function renderHtml(report, { isDocs = false } = {}) {
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" id="theme-color-meta" content="#0c0f0e">
   <title>${title} — Offline Story Deck</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%230c0f0e'/%3E%3Ccircle cx='12' cy='12' r='8.5' stroke='%23f1ede2' stroke-width='1.3' opacity='0.4'/%3E%3Cpath d='M7.5 16L10.8 10.2l2.9 3.6 2.3-6' stroke='%23dca95d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16.2' cy='7.8' r='1.9' fill='%2345bc8d'/%3E%3C/svg%3E">
   <meta name="description" content="Self-contained offline Git Wrapped ${year} story deck, 4-slide carousel studio, and README SVG generator. Zero uploads, zero external dependencies.">
-  <script>try{var t=localStorage.getItem("git-wrapped-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("git-wrapped-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.getElementById("theme-color-meta");if(m)m.setAttribute("content",t==="light"?"#f6f2e8":"#0c0f0e");}}catch(e){}</script>
   <style>
 ${css}
   </style>

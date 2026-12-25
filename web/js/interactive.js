@@ -29,6 +29,8 @@
   function applyTheme(theme, btn) {
     const next = theme === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
+    const tcMeta = document.getElementById("theme-color-meta");
+    if (tcMeta) tcMeta.setAttribute("content", next === "light" ? "#f6f2e8" : "#0c0f0e");
     try {
       if (global.localStorage) global.localStorage.setItem(THEME_KEY, next);
     } catch { /* ignore */ }

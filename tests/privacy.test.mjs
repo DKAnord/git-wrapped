@@ -141,6 +141,8 @@ test("generated demo JSON/HTML contain zero external CDNs and zero leaked patter
   }
   assert.equal(/<script[^>]+src=["']http/i.test(html), false);
   assert.equal(/<link[^>]+href=["']http/i.test(html), false);
+  assert.equal(html.includes('<meta name="theme-color" id="theme-color-meta" content="#0c0f0e">'), true);
+  assert.equal(html.includes("viewport-fit=cover"), true);
 });
 
 test("authored source files stay strictly under 400 lines", () => {

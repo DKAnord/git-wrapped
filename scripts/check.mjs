@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildDemoReport } from "../src/demo-data.mjs";
+import { renderHtml } from "../src/renderer.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_LINES = 400;
@@ -61,6 +63,20 @@ for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]
   const deps = pkg[field];
   if (deps && typeof deps === "object" && Object.keys(deps).length > 0) {
     failures.push(`Zero-dependency gate failed: package.json declares ${field}: ${Object.keys(deps).join(", ")}`);
+  }
+}
+
+const docsPath = path.join(ROOT, "docs", "index.html");
+if (!fs.existsSync(docsPath)) {
+  failures.push("Docs parity gate failed: docs/index.html is missing (run npm run build:docs)");
+} else {
+  const actualDocs = fs.readFileSync(docsPath, "utf8");
+  const expectedDocs = renderHtml(buildDemoReport({ year: 2026 }), { isDocs: true });
+  if (actualDocs !== expectedDocs) {
+    failures.push("Docs parity gate failed: docs/index.html is out of sync (run npm run build:docs)");
+  }
+  if (!actualDocs.includes('<meta name="theme-color"')) {
+    failures.push('Mobile head gate failed: docs/index.html missing <meta name="theme-color">');
   }
 }
 
