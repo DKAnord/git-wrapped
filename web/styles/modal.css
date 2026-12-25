@@ -88,12 +88,11 @@
 .drawer-close { min-width: 38px; min-height: 38px; flex: 0 0 auto; }
 .drawer-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .drawer-section-title { margin: 0 0 8px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-dim); }
-.drawer-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.drawer-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
 .drawer-list li {
-  padding: 8px 11px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
   font-size: 0.82rem;
   color: var(--ink-muted);
 }
@@ -101,10 +100,9 @@
 /* Interactive Drilldown Strips, Pills, Toolbars & Filters */
 .detail-strip {
   margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line-brass);
-  background: var(--brass-soft);
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -167,7 +165,7 @@
 .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .filter-tab {
   appearance: none;
-  min-height: 32px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);

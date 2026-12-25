@@ -136,17 +136,19 @@
 .hygiene-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0;
   margin-bottom: 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .hygiene-box {
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 0;
 }
+.hygiene-box + .hygiene-box { border-left: 1px solid var(--line); }
 .hygiene-num { font-family: var(--font-display); font-size: 1.35rem; color: var(--brass-bright); line-height: 1.1; }
-.hygiene-lbl { font-size: 0.7rem; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+.hygiene-lbl { font-size: 0.72rem; color: var(--ink-dim); margin-top: 2px; }
 
 .yoy-strip {
   display: grid;
@@ -167,17 +169,19 @@
 .streak-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0;
   margin-bottom: 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .streak-box {
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 0;
 }
+.streak-box + .streak-box { border-left: 1px solid var(--line); }
 .streak-num { font-family: var(--font-display); font-size: 1.4rem; color: var(--emerald-bright); line-height: 1.1; }
-.streak-lbl { font-size: 0.71rem; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.streak-lbl { font-size: 0.72rem; color: var(--ink-dim); }
 
 /* Chapter 7 Share Card Studio */
 .studio-layout {
@@ -228,7 +232,7 @@
   appearance: none;
   border: 0;
   border-radius: 6px;
-  min-height: 34px;
+  min-height: 36px;
   background: transparent;
   color: var(--ink-muted);
   font-size: 0.81rem;

@@ -68,7 +68,7 @@ function renderLoaderModal(year) {
             <button type="button" class="filter-tab is-active" data-paste-scope="single" aria-pressed="true">Single Repo</button>
             <button type="button" class="filter-tab" data-paste-scope="multi" aria-pressed="false">Folder of Repos</button>
           </div>
-          <label class="mono-hint">Year <input type="number" id="paste-year-input" class="search-input" style="width:92px;min-height:32px;flex:0 0 auto" min="1970" max="2100" value="${year}"></label>
+          <label class="mono-hint">Year <input type="number" id="paste-year-input" class="search-input" style="width:92px;min-height:36px;flex:0 0 auto" min="1970" max="2100" value="${year}"></label>
         </div>
         <div class="cmd-box">
           <code id="paste-command-preview" class="cmd-code"></code>
