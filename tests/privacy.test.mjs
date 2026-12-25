@@ -71,6 +71,21 @@ test("sanitizeString scrubs emails, paths, IPs, JWTs, basic-auth URLs, and secre
   assert.ok(clean.includes("https://[redacted-auth]@example.invalid/org/repo.git"));
   assert.ok(clean.includes("[redacted-ip]"));
   assert.ok(clean.includes("[redacted-path]"));
+
+  const sshGitAndQuery = sanitizeString(
+    [
+      `${["ss", "h://"].join("")}deploy:k3yPass@git.example.invalid/org/repo.git`,
+      `${["gi", "t://"].join("")}ci:t0k3n99@git.example.invalid/org/repo.git`,
+      "https://docs.example.invalid?next=foo:bar@baz",
+      "https://docs.example.invalid#sec:1@top",
+    ].join(" ")
+  );
+  assert.equal(sshGitAndQuery.includes("deploy:k3yPass@"), false);
+  assert.equal(sshGitAndQuery.includes("ci:t0k3n99@"), false);
+  assert.ok(sshGitAndQuery.includes("ssh://[redacted-auth]@git.example.invalid/org/repo.git"));
+  assert.ok(sshGitAndQuery.includes("git://[redacted-auth]@git.example.invalid/org/repo.git"));
+  assert.ok(sshGitAndQuery.includes("https://docs.example.invalid?next=foo:"));
+  assert.ok(sshGitAndQuery.includes("https://docs.example.invalid#sec:1@top"));
 });
 
 test("analyzeCommits never exposes author emails inside contributors or warnings", () => {

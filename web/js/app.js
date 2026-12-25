@@ -11,6 +11,7 @@
     buildReadmeSvg,
     downloadReadmeSvg,
     buildLinkedInCaption,
+    buildExportReport,
   } = GW.cardFormats || {};
   const { CHAPTER_META, renderAllChapters } = GW.chapters;
   const {
@@ -142,12 +143,14 @@
   }
 
   function exportJson() {
-    const blob = new Blob([`${JSON.stringify(state.report, null, 2)}\n`], { type: "application/json" });
+    const payload = typeof buildExportReport === "function" ? buildExportReport(state.report, cardOptions()) : state.report;
+    const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement("a"), { href: url, download: `wrapped-${state.report.meta.year || 2026}.json` });
+    const a = Object.assign(document.createElement("a"), { href: url, download: `wrapped-${payload?.meta?.year || 2026}.json` });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("Exported wrapped.json locally");
+    showToast(state.card.hideRepos ? "Exported privacy-redacted wrapped.json locally" : "Exported wrapped.json locally");
+    return payload;
   }
 
   function wireStudioControls() {
@@ -279,6 +282,8 @@
     });
     bindGlobalEvents(); renderStage(loaderController);
   }
+
+  GW.app = { exportJson, getState: () => state };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);

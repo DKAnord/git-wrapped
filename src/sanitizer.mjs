@@ -28,7 +28,7 @@ const JWT_RE = new RegExp(
   `\\b${["ey", "J"].join("")}[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{6,}\\b`,
   "g"
 );
-const URL_BASIC_AUTH_RE = /\b((?:https?|ssh|git):\/\/)[^/\s:@]+:[^/\s@]+@/gi;
+export const BASIC_AUTH_URL_RE = /\b((?:https?|ssh|git):\/\/)[^/\s:@?#]+:[^/\s@?#]+@/gi;
 
 const PRIVATE_IP_RE = new RegExp(
   [
@@ -68,7 +68,7 @@ const GREEK = [
 export function sanitizeString(input) {
   if (typeof input !== "string" || input.length === 0) return "";
   return input
-    .replace(URL_BASIC_AUTH_RE, "$1[redacted-auth]@")
+    .replace(BASIC_AUTH_URL_RE, "$1[redacted-auth]@")
     .replace(BEARER_RE, "[redacted-auth]")
     .replace(JWT_RE, "[redacted-secret]")
     .replace(SECRET_RE, "[redacted-secret]")

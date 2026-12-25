@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { extractExtension } from "../src/git-miner.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "bin", "git-wrapped.mjs");
@@ -152,6 +153,37 @@ test("CLI --demo, --help, and --version succeed cleanly", () => {
     assert.equal(demoData.meta.sourceMode, "demo");
     assert.equal(demoData.meta.handle, "@alex-builds");
     assert.ok(demoData.yoy && demoData.yoy.prevYear === 2025);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("git-miner handles quoted non-ASCII paths, core.quotePath=false, Dockerfile.*, and GNUmakefile", () => {
+  assert.equal(extractExtension('"src/caf\\303\\251/app.ts"'), ".ts");
+  assert.equal(extractExtension('"old/Dockerfile" => "deploy/Dockerfile.prod"'), ".dockerfile");
+  assert.equal(extractExtension("infra/dockerfile.dev"), ".dockerfile");
+  assert.equal(extractExtension("build/GNUmakefile"), ".makefile");
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gw-quotepath-test-"));
+  try {
+    const repoDir = path.join(tmp, "polyglot-service");
+    const outDir = path.join(tmp, "out");
+    fs.mkdirSync(repoDir, { recursive: true });
+    git(repoDir, ["init", "-b", "main"]);
+    git(repoDir, ["config", "core.quotePath", "true"]);
+
+    makeCommit(repoDir, "src/café-route.ts", "export const ok = true;\n", "feat: add unicode route", "2026-03-10T12:00:00Z", "Alex Rivera", "alex@example.invalid");
+    makeCommit(repoDir, "deploy/Dockerfile.prod", "FROM node:22-alpine\n", "build: add prod container", "2026-03-11T12:00:00Z", "Alex Rivera", "alex@example.invalid");
+    makeCommit(repoDir, "GNUmakefile", "check:\n\t@echo ok\n", "build: add gnumakefile", "2026-03-12T12:00:00Z", "Alex Rivera", "alex@example.invalid");
+
+    execFileSync(process.execPath, [
+      CLI, "--dir", repoDir, "--year", "2026", "--author", "alex@example\\.invalid", "--json-only", "--out", outDir,
+    ]);
+    const report = JSON.parse(fs.readFileSync(path.join(outDir, "wrapped.json"), "utf8"));
+    const langNames = report.languages.map((l) => l.name);
+    assert.ok(langNames.includes("TypeScript"), `Expected TypeScript in ${langNames}`);
+    assert.ok(langNames.includes("Docker"), `Expected Docker in ${langNames}`);
+    assert.ok(langNames.includes("Shell"), `Expected Shell in ${langNames}`);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

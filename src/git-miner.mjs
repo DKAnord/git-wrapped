@@ -70,8 +70,11 @@ export function escapeRegexLiteral(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function extractExtension(rawPath) {
-  let filePath = rawPath.trim();
+export function extractExtension(rawPath) {
+  let filePath = String(rawPath || "").trim();
+  if (filePath.startsWith('"') && filePath.endsWith('"') && filePath.length >= 2) {
+    filePath = filePath.replace(/^"+|"+$/g, "").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+  }
   // Handle git rename formatting: "src/{old.ts => new.ts}" or "old.ts => new.ts"
   if (filePath.includes("=>")) {
     const braceRename = filePath.match(/^(.*)\{[^}]*=>\s*([^}]*)\}(.*)$/);
@@ -82,11 +85,12 @@ function extractExtension(rawPath) {
       filePath = parts[parts.length - 1].trim();
     }
   }
-  const base = path.posix.basename(filePath);
+  filePath = filePath.replace(/^"+|"+$/g, "");
+  const base = filePath.split(/[/\\]/).pop() || "";
   if (!base) return "";
   const lower = base.toLowerCase();
-  if (lower === "dockerfile") return ".dockerfile";
-  if (lower === "makefile") return ".makefile";
+  if (lower === "dockerfile" || lower.startsWith("dockerfile.")) return ".dockerfile";
+  if (lower === "makefile" || lower === "gnumakefile") return ".makefile";
   const ext = path.posix.extname(lower);
   return ext.length <= 12 ? ext : "";
 }
@@ -166,6 +170,8 @@ export function parseGitLogOutput(raw, repoName) {
 export function mineRepoTags(repo, year, { includePrevYear = false } = {}) {
   const res = runGitDetailed(
     [
+      "-c",
+      "core.quotePath=false",
       "for-each-ref",
       `--format=%(refname:short)${FIELD_SEP}%(creatordate:iso-strict)${FIELD_SEP}%(subject)`,
       "refs/tags",
@@ -205,6 +211,8 @@ export function mineRepository(
 
   const format = `${RECORD_SEP}%H${FIELD_SEP}%an${FIELD_SEP}%ae${FIELD_SEP}%aI${FIELD_SEP}%s`;
   const args = [
+    "-c",
+    "core.quotePath=false",
     "log",
     allBranches ? "--all" : "HEAD",
     "--no-merges",

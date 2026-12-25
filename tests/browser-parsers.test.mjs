@@ -78,6 +78,19 @@ test("browser loader sanitizes secrets and normalizes v1.0.0 wrapped.json to v2.
   }
   assert.ok(clean.includes("https://[redacted-auth]@example.invalid/org/repo.git"));
 
+  const sshGitQuery = GW.loader.sanitizeClientText([
+    `${["ss", "h://"].join("")}deploy:k3yPass@git.example.invalid/org/repo.git`,
+    `${["gi", "t://"].join("")}ci:t0k3n99@git.example.invalid/org/repo.git`,
+    "https://docs.example.invalid?next=foo:bar@baz",
+    "https://docs.example.invalid#sec:1@top",
+  ].join(" "));
+  assert.equal(sshGitQuery.includes("deploy:k3yPass@"), false);
+  assert.equal(sshGitQuery.includes("ci:t0k3n99@"), false);
+  assert.ok(sshGitQuery.includes("ssh://[redacted-auth]@git.example.invalid/org/repo.git"));
+  assert.ok(sshGitQuery.includes("git://[redacted-auth]@git.example.invalid/org/repo.git"));
+  assert.ok(sshGitQuery.includes("https://docs.example.invalid?next=foo:"));
+  assert.ok(sshGitQuery.includes("https://docs.example.invalid#sec:1@top"));
+
   const v1 = {
     meta: { schemaVersion: "1.0.0", year: 2026, handle: "@v1dev", title: "Legacy Report", sourceMode: "local" },
     totals: { commits: 10, activeDays: 5, repos: 1, additions: 100, deletions: 20, netLines: 80, peakHour: "22", peakWeekday: "Wed" },
@@ -289,4 +302,65 @@ test("renderLanguageBars omits 0 L when line stats are absent", () => {
 
   const withLinesHtml = GW.charts.renderLanguageBars([{ name: "TypeScript", color: "#5f9ea0", lines: 120, touches: 4, sharePct: 100 }]);
   assert.ok(withLinesHtml.includes("120 L"));
+});
+
+test("exportJson redacts repository names across all report fields when Privacy Mode is active", () => {
+  const blobs = [];
+  const docStub = {
+    readyState: "loading",
+    body: { appendChild() {}, classList: { toggle() {} } },
+    createElement: () => ({ click() {}, remove() {}, setAttribute() {}, style: {} }),
+    getElementById: () => null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+  };
+  const GW = loadBrowserModules(
+    ["web/js/loader.js", "web/js/charts.js", "web/js/card.js", "web/js/card-formats.js", "web/js/chapters.js", "web/js/interactive.js", "web/js/app.js"],
+    {
+      document: docStub,
+      Blob: class CaptureBlob { constructor(parts) { this.parts = parts; blobs.push(parts.join("")); } },
+    }
+  );
+
+  const sampleReport = {
+    meta: { year: 2026, title: "Wrapped for secret-core", anonymized: false, warnings: ["Warning (secret-core): slow tag scan"] },
+    totals: { commits: 30, activeDays: 12, repos: 2 },
+    monthly: [{ month: 1, label: "Jan", commits: 30, topRepo: "secret-core", highlight: "feat: bootstrap secret-core" }],
+    calendarDetails: { "2026-01-10": { commits: 10, repos: ["secret-core", "internal-billing"], highlight: "shipped internal-billing" } },
+    biggestDays: [{ date: "2026-01-10", commits: 10, repos: ["secret-core", "internal-billing"], highlight: "shipped internal-billing" }],
+    repos: [
+      { name: "secret-core", commits: 20, sharePct: 66.7, topHighlights: ["feat: launch secret-core"] },
+      { name: "internal-billing", commits: 10, sharePct: 33.3, topHighlights: ["fix: internal-billing retry"] },
+    ],
+    contributors: [{ name: "Alex", commits: 30, sharePct: 100, activeDays: 12, topRepo: "secret-core" }],
+    milestones: [
+      { type: "tag", date: "2026-01-10", repo: "secret-core", title: "v1.0.0", detail: "Tagged secret-core v1.0.0" },
+      { type: "burst", date: "2026-01-11", repo: "Multiple repos", title: "10-commit peak day", detail: "Shipped across 2 repos" },
+    ],
+  };
+
+  const st = GW.app.getState();
+  st.report = sampleReport;
+
+  st.card.hideRepos = false;
+  GW.app.exportJson();
+  const rawJson = blobs.pop();
+  assert.ok(rawJson.includes("secret-core"));
+  assert.ok(rawJson.includes("internal-billing"));
+  assert.equal(JSON.parse(rawJson).meta.anonymized, false);
+
+  st.card.hideRepos = true;
+  GW.app.exportJson();
+  const redactedJson = blobs.pop();
+  assert.equal(redactedJson.includes("secret-core"), false);
+  assert.equal(redactedJson.includes("internal-billing"), false);
+  const parsed = JSON.parse(redactedJson);
+  assert.equal(parsed.meta.anonymized, true);
+  assert.deepEqual(parsed.repos.map((r) => r.name), ["Project Beta", "Project Alpha"]);
+  assert.equal(parsed.monthly[0].topRepo, "Project Beta");
+  assert.equal(parsed.contributors[0].topRepo, "Project Beta");
+  assert.equal(parsed.milestones[0].repo, "Project Beta");
+  assert.equal(parsed.milestones[1].repo, "Multiple repos");
+  // Ensure live UI state.report was not mutated in-place
+  assert.equal(sampleReport.repos[0].name, "secret-core");
 });

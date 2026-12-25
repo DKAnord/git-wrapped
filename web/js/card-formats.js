@@ -338,5 +338,41 @@
     return lines.join("\n");
   }
 
-  GW.cardFormats = { CAROUSEL_SLIDES, drawCarouselSlide, downloadCarouselPng, downloadAllCarouselSlides, buildReadmeSvg, downloadReadmeSvg, buildLinkedInCaption };
+  const GREEK_LABELS = [
+    "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta",
+    "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi",
+    "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega",
+  ];
+
+  function buildExportReport(report, options) {
+    if (!report || typeof report !== "object") return report;
+    const opts = options || {}, out = JSON.parse(JSON.stringify(report));
+    if (!opts.hideRepos) return out;
+    const rawNames = new Set();
+    const addName = (n) => { const s = String(n || "").trim(); if (s && s !== "Multiple repos") rawNames.add(s); };
+    (out.repos || []).forEach((r) => addName(r?.name));
+    (out.monthly || []).forEach((m) => addName(m?.topRepo));
+    Object.values(out.calendarDetails || {}).forEach((d) => (d?.repos || []).forEach(addName));
+    (out.biggestDays || []).forEach((d) => (d?.repos || []).forEach(addName));
+    (out.contributors || []).forEach((c) => addName(c?.topRepo));
+    (out.milestones || []).forEach((m) => addName(m?.repo));
+    const sorted = [...rawNames].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0));
+    const map = new Map(sorted.map((n, i) => [n, i < GREEK_LABELS.length ? `Project ${GREEK_LABELS[i]}` : `Project ${i + 1}`]));
+    const mapRepo = (n) => { const s = String(n || "").trim(); return (!s || s === "Multiple repos") ? s : (map.get(s) || "Project Omega"); };
+    const clean = (s) => redactText(s, map, true);
+    out.meta = Object.assign({}, out.meta, {
+      anonymized: true,
+      title: clean(out.meta?.title || ""),
+      warnings: Array.isArray(out.meta?.warnings) ? out.meta.warnings.map(clean) : [],
+    });
+    if (Array.isArray(out.repos)) out.repos.forEach((r) => { r.name = mapRepo(r.name); if (Array.isArray(r.topHighlights)) r.topHighlights = r.topHighlights.map(clean); });
+    if (Array.isArray(out.monthly)) out.monthly.forEach((m) => { if (m.topRepo) m.topRepo = mapRepo(m.topRepo); if (m.highlight) m.highlight = clean(m.highlight); });
+    Object.values(out.calendarDetails || {}).forEach((d) => { if (Array.isArray(d?.repos)) d.repos = d.repos.map(mapRepo); if (d?.highlight) d.highlight = clean(d.highlight); });
+    if (Array.isArray(out.biggestDays)) out.biggestDays.forEach((d) => { if (Array.isArray(d.repos)) d.repos = d.repos.map(mapRepo); if (d.highlight) d.highlight = clean(d.highlight); });
+    if (Array.isArray(out.contributors)) out.contributors.forEach((c) => { if (c.topRepo) c.topRepo = mapRepo(c.topRepo); });
+    if (Array.isArray(out.milestones)) out.milestones.forEach((m) => { if (m.repo) m.repo = mapRepo(m.repo); if (m.title) m.title = clean(m.title); if (m.detail) m.detail = clean(m.detail); });
+    return out;
+  }
+
+  GW.cardFormats = { CAROUSEL_SLIDES, drawCarouselSlide, downloadCarouselPng, downloadAllCarouselSlides, buildReadmeSvg, downloadReadmeSvg, buildLinkedInCaption, buildExportReport };
 })(window);

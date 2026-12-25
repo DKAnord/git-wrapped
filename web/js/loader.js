@@ -22,7 +22,7 @@
   const SK_RE = new RegExp(`\\b${["sk", "-"].join("")}[A-Za-z0-9_-]{12,}\\b`, "g");
   const BEARER_RE = new RegExp(`\\b${["Be", "arer"].join("")}\\s+[A-Za-z0-9._~+/=-]{8,}`, "gi");
   const JWT_RE = new RegExp(`\\b${["ey", "J"].join("")}[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{6,}\\b`, "g");
-  const BASIC_AUTH_URL_RE = /\b(https?:\/\/)[^/\s:@?#]+:[^/\s@?#]+@/gi;
+  const BASIC_AUTH_URL_RE = /\b((?:https?|ssh|git):\/\/)[^/\s:@?#]+:[^/\s@?#]+@/gi;
   const PRIVATE_IP_RE = new RegExp(
     "\\b(?:" + [
       ["192", "168", "\\d{1,3}", "\\d{1,3}"].join("\\."),
