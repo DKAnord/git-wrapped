@@ -292,7 +292,7 @@
       chapterHeader("07", "Share Studio", "Export cards, carousels & README badges", "Everything renders locally inside your browser. Enable Privacy Mode to redact repo names across every export format.") +
       `<div class="studio-format-tabs no-print" role="tablist" aria-label="Export format">` +
       [["card", "LinkedIn Card"], ["carousel", "4-Slide Carousel"], ["svg", "README SVG"]].map(([k, lbl]) =>
-        `<button type="button" class="modal-tab${fmt === k ? " is-active" : ""}" role="tab" aria-selected="${fmt === k}" data-studio-format="${k}">${lbl}</button>`
+        `<button type="button" class="modal-tab${fmt === k ? " is-active" : ""}" role="tab" aria-selected="${fmt === k}" tabindex="${fmt === k ? 0 : -1}" data-studio-format="${k}">${lbl}</button>`
       ).join("") +
       `</div><div class="studio-layout"><div class="canvas-frame">` +
       `<div id="studio-preview-card"${fmt === "card" ? "" : " hidden"}><canvas id="share-card-canvas" width="1200" height="675" aria-label="1200 by 675 LinkedIn share card preview"></canvas></div>` +

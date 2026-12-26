@@ -1913,7 +1913,7 @@ body.mode-overview .stage {
     return { open, close };
   }
 
-  GW.loader = { esc, fmtNum, fmtCompact, fmtSignedCompact, sanitizeClientText, normalizeReport, readEmbeddedReport, bindLoaderModal };
+  GW.loader = { esc, fmtNum, fmtCompact, fmtSignedCompact, sanitizeClientText, normalizeReport, readEmbeddedReport, bindLoaderModal, focusables };
 })(window);
 
 /* js/paste-analyzer.js */
@@ -3464,9 +3464,14 @@ body.mode-overview .stage {
     out.meta = Object.assign({}, out.meta, {
       anonymized: true,
       title: clean(out.meta?.title || ""),
+      authorScope: clean(out.meta?.authorScope || ""),
       warnings: Array.isArray(out.meta?.warnings) ? out.meta.warnings.map(clean) : [],
     });
-    if (Array.isArray(out.repos)) out.repos.forEach((r) => { r.name = mapRepo(r.name); if (Array.isArray(r.topHighlights)) r.topHighlights = r.topHighlights.map(clean); });
+    if (Array.isArray(out.repos)) out.repos.forEach((r) => {
+      r.name = mapRepo(r.name);
+      if (Array.isArray(r.topHighlights)) r.topHighlights = r.topHighlights.map(clean);
+      if (Array.isArray(r.tags)) r.tags.forEach((t) => { if (t?.name) t.name = clean(t.name); if (t?.detail) t.detail = clean(t.detail); });
+    });
     if (Array.isArray(out.monthly)) out.monthly.forEach((m) => { if (m.topRepo) m.topRepo = mapRepo(m.topRepo); if (m.highlight) m.highlight = clean(m.highlight); });
     Object.values(out.calendarDetails || {}).forEach((d) => { if (Array.isArray(d?.repos)) d.repos = d.repos.map(mapRepo); if (d?.highlight) d.highlight = clean(d.highlight); });
     if (Array.isArray(out.biggestDays)) out.biggestDays.forEach((d) => { if (Array.isArray(d.repos)) d.repos = d.repos.map(mapRepo); if (d.highlight) d.highlight = clean(d.highlight); });
@@ -3773,7 +3778,7 @@ body.mode-overview .stage {
       chapterHeader("07", "Share Studio", "Export cards, carousels & README badges", "Everything renders locally inside your browser. Enable Privacy Mode to redact repo names across every export format.") +
       `<div class="studio-format-tabs no-print" role="tablist" aria-label="Export format">` +
       [["card", "LinkedIn Card"], ["carousel", "4-Slide Carousel"], ["svg", "README SVG"]].map(([k, lbl]) =>
-        `<button type="button" class="modal-tab${fmt === k ? " is-active" : ""}" role="tab" aria-selected="${fmt === k}" data-studio-format="${k}">${lbl}</button>`
+        `<button type="button" class="modal-tab${fmt === k ? " is-active" : ""}" role="tab" aria-selected="${fmt === k}" tabindex="${fmt === k ? 0 : -1}" data-studio-format="${k}">${lbl}</button>`
       ).join("") +
       `</div><div class="studio-layout"><div class="canvas-frame">` +
       `<div id="studio-preview-card"${fmt === "card" ? "" : " hidden"}><canvas id="share-card-canvas" width="1200" height="675" aria-label="1200 by 675 LinkedIn share card preview"></canvas></div>` +
@@ -3821,7 +3826,7 @@ body.mode-overview .stage {
 (function initInteractive(global) {
   "use strict";
   const GW = (global.GW = global.GW || {});
-  const { esc, fmtNum, fmtCompact, fmtSignedCompact } = GW.loader;
+  const { esc, fmtNum, fmtCompact, fmtSignedCompact, focusables } = GW.loader;
   const { renderRepoSparkline, renderWorkTypeMix, renderVelocityChart, renderCalendarRibbon } = GW.charts;
   const { renderRepoCards, renderMilestoneItems } = GW.chapters;
 
@@ -4060,11 +4065,13 @@ body.mode-overview .stage {
     const drawer = document.getElementById("repo-drawer");
     if (!drawer || drawer.hidden) return;
     drawer.hidden = true;
+    const tip = document.getElementById("floating-tooltip");
+    if (tip) tip.hidden = true;
     if (drawerKeyHandler) {
       document.removeEventListener("keydown", drawerKeyHandler);
       drawerKeyHandler = null;
     }
-    if (drawerOpener && typeof drawerOpener.focus === "function") {
+    if (drawerOpener?.isConnected && typeof drawerOpener.focus === "function") {
       drawerOpener.focus();
     }
     drawerOpener = null;
@@ -4116,7 +4123,14 @@ body.mode-overview .stage {
       if (e.target === drawer) closeRepoDrawer();
     };
     drawerKeyHandler = (e) => {
-      if (e.key === "Escape") closeRepoDrawer();
+      if (e.key === "Escape") { e.preventDefault(); closeRepoDrawer(); return; }
+      if (e.key !== "Tab" || typeof focusables !== "function") return;
+      const items = focusables(drawer);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (!items.includes(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", drawerKeyHandler);
   }
@@ -4275,10 +4289,28 @@ body.mode-overview .stage {
     ta.remove();
   }
 
+  function wireTablistKeys(container, selector, onSelect) {
+    if (!container) return;
+    container.addEventListener("keydown", (e) => {
+      const tab = e.target.closest(selector);
+      if (!tab) return;
+      const tabs = Array.from(container.querySelectorAll(selector));
+      const idx = tabs.indexOf(tab);
+      if (idx < 0 || !tabs.length) return;
+      const next = e.key === "ArrowRight" ? (idx + 1) % tabs.length
+        : e.key === "ArrowLeft" ? (idx - 1 + tabs.length) % tabs.length
+        : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+      if (next < 0) return;
+      e.preventDefault(); e.stopPropagation();
+      onSelect(tabs[next], next);
+      tabs[next].focus();
+    });
+  }
+
   function buildProgressTabs() {
     const nav = $("topbar-progress"); if (!nav) return;
     nav.innerHTML = CHAPTER_META.map((ch, idx) =>
-      `<button type="button" class="step-dot" role="tab" data-chapter-tab="${idx}" aria-selected="${idx === state.chapter}">${esc(ch.num)} ${esc(ch.short)}</button>`
+      `<button type="button" class="step-dot" role="tab" data-chapter-tab="${idx}" aria-selected="${idx === state.chapter}" tabindex="${idx === state.chapter ? 0 : -1}">${esc(ch.num)} ${esc(ch.short)}</button>`
     ).join("");
   }
 
@@ -4298,6 +4330,7 @@ body.mode-overview .stage {
       btn.classList.toggle("is-active", !state.overview && idx === state.chapter);
       btn.classList.toggle("is-done", !state.overview && idx < state.chapter);
       btn.setAttribute("aria-selected", String(!state.overview && idx === state.chapter));
+      btn.tabIndex = idx === state.chapter ? 0 : -1;
     });
     document.querySelectorAll(".chapter").forEach((sec, idx) => sec.classList.toggle("is-active", idx === state.chapter));
   }
@@ -4318,7 +4351,11 @@ body.mode-overview .stage {
 
   function syncStudioFormatUi() {
     const fmt = state.card.format;
-    setAttrAll("[data-studio-format]", "aria-selected", (el) => el.getAttribute("data-studio-format") === fmt);
+    setAttrAll("[data-studio-format]", "aria-selected", (el) => {
+      const on = el.getAttribute("data-studio-format") === fmt;
+      el.tabIndex = on ? 0 : -1;
+      return on;
+    });
     showEl("studio-preview-card", fmt === "card");
     showEl("studio-preview-carousel", fmt === "carousel");
     showEl("studio-preview-svg", fmt === "svg");
@@ -4357,6 +4394,9 @@ body.mode-overview .stage {
     document.querySelectorAll("[data-studio-format]").forEach((btn) =>
       btn.addEventListener("click", () => { state.card.format = btn.getAttribute("data-studio-format") || "card"; syncStudioFormatUi(); })
     );
+    wireTablistKeys(document.querySelector(".studio-format-tabs"), "[data-studio-format]", (btn) => {
+      state.card.format = btn.getAttribute("data-studio-format") || "card"; syncStudioFormatUi();
+    });
     const themeBtns = document.querySelectorAll("[data-card-theme]");
     themeBtns.forEach((btn) => btn.addEventListener("click", () => {
       state.card.theme = btn.getAttribute("data-card-theme") === "light" ? "light" : "dark";
@@ -4433,6 +4473,9 @@ body.mode-overview .stage {
       const btn = e.target.closest("[data-chapter-tab]");
       if (btn && Number.isFinite(Number(btn.getAttribute("data-chapter-tab")))) goToChapter(Number(btn.getAttribute("data-chapter-tab")));
     });
+    wireTablistKeys($("topbar-progress"), "[data-chapter-tab]", (btn) => {
+      const idx = Number(btn.getAttribute("data-chapter-tab")); if (Number.isFinite(idx)) goToChapter(idx);
+    });
     $("prev-btn")?.addEventListener("click", () => goToChapter(state.chapter - 1));
     $("next-btn")?.addEventListener("click", () => goToChapter(state.chapter + 1));
     $("mode-toggle")?.addEventListener("click", () => {
@@ -4462,6 +4505,7 @@ body.mode-overview .stage {
       if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.5) goToChapter(state.chapter + (dx < 0 ? 1 : -1));
     }, { passive: true });
     attachTooltips(stage);
+    attachTooltips($("repo-drawer"));
   }
 
   function boot() {
