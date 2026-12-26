@@ -75,10 +75,28 @@
     ta.remove();
   }
 
+  function wireTablistKeys(container, selector, onSelect) {
+    if (!container) return;
+    container.addEventListener("keydown", (e) => {
+      const tab = e.target.closest(selector);
+      if (!tab) return;
+      const tabs = Array.from(container.querySelectorAll(selector));
+      const idx = tabs.indexOf(tab);
+      if (idx < 0 || !tabs.length) return;
+      const next = e.key === "ArrowRight" ? (idx + 1) % tabs.length
+        : e.key === "ArrowLeft" ? (idx - 1 + tabs.length) % tabs.length
+        : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+      if (next < 0) return;
+      e.preventDefault(); e.stopPropagation();
+      onSelect(tabs[next], next);
+      tabs[next].focus();
+    });
+  }
+
   function buildProgressTabs() {
     const nav = $("topbar-progress"); if (!nav) return;
     nav.innerHTML = CHAPTER_META.map((ch, idx) =>
-      `<button type="button" class="step-dot" role="tab" data-chapter-tab="${idx}" aria-selected="${idx === state.chapter}">${esc(ch.num)} ${esc(ch.short)}</button>`
+      `<button type="button" class="step-dot" role="tab" data-chapter-tab="${idx}" aria-selected="${idx === state.chapter}" tabindex="${idx === state.chapter ? 0 : -1}">${esc(ch.num)} ${esc(ch.short)}</button>`
     ).join("");
   }
 
@@ -98,6 +116,7 @@
       btn.classList.toggle("is-active", !state.overview && idx === state.chapter);
       btn.classList.toggle("is-done", !state.overview && idx < state.chapter);
       btn.setAttribute("aria-selected", String(!state.overview && idx === state.chapter));
+      btn.tabIndex = idx === state.chapter ? 0 : -1;
     });
     document.querySelectorAll(".chapter").forEach((sec, idx) => sec.classList.toggle("is-active", idx === state.chapter));
   }
@@ -118,7 +137,11 @@
 
   function syncStudioFormatUi() {
     const fmt = state.card.format;
-    setAttrAll("[data-studio-format]", "aria-selected", (el) => el.getAttribute("data-studio-format") === fmt);
+    setAttrAll("[data-studio-format]", "aria-selected", (el) => {
+      const on = el.getAttribute("data-studio-format") === fmt;
+      el.tabIndex = on ? 0 : -1;
+      return on;
+    });
     showEl("studio-preview-card", fmt === "card");
     showEl("studio-preview-carousel", fmt === "carousel");
     showEl("studio-preview-svg", fmt === "svg");
@@ -157,6 +180,9 @@
     document.querySelectorAll("[data-studio-format]").forEach((btn) =>
       btn.addEventListener("click", () => { state.card.format = btn.getAttribute("data-studio-format") || "card"; syncStudioFormatUi(); })
     );
+    wireTablistKeys(document.querySelector(".studio-format-tabs"), "[data-studio-format]", (btn) => {
+      state.card.format = btn.getAttribute("data-studio-format") || "card"; syncStudioFormatUi();
+    });
     const themeBtns = document.querySelectorAll("[data-card-theme]");
     themeBtns.forEach((btn) => btn.addEventListener("click", () => {
       state.card.theme = btn.getAttribute("data-card-theme") === "light" ? "light" : "dark";
@@ -233,6 +259,9 @@
       const btn = e.target.closest("[data-chapter-tab]");
       if (btn && Number.isFinite(Number(btn.getAttribute("data-chapter-tab")))) goToChapter(Number(btn.getAttribute("data-chapter-tab")));
     });
+    wireTablistKeys($("topbar-progress"), "[data-chapter-tab]", (btn) => {
+      const idx = Number(btn.getAttribute("data-chapter-tab")); if (Number.isFinite(idx)) goToChapter(idx);
+    });
     $("prev-btn")?.addEventListener("click", () => goToChapter(state.chapter - 1));
     $("next-btn")?.addEventListener("click", () => goToChapter(state.chapter + 1));
     $("mode-toggle")?.addEventListener("click", () => {
@@ -262,6 +291,7 @@
       if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.5) goToChapter(state.chapter + (dx < 0 ? 1 : -1));
     }, { passive: true });
     attachTooltips(stage);
+    attachTooltips($("repo-drawer"));
   }
 
   function boot() {

@@ -371,5 +371,5 @@
     return { open, close };
   }
 
-  GW.loader = { esc, fmtNum, fmtCompact, fmtSignedCompact, sanitizeClientText, normalizeReport, readEmbeddedReport, bindLoaderModal };
+  GW.loader = { esc, fmtNum, fmtCompact, fmtSignedCompact, sanitizeClientText, normalizeReport, readEmbeddedReport, bindLoaderModal, focusables };
 })(window);

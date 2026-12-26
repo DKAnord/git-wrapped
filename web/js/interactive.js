@@ -1,7 +1,7 @@
 (function initInteractive(global) {
   "use strict";
   const GW = (global.GW = global.GW || {});
-  const { esc, fmtNum, fmtCompact, fmtSignedCompact } = GW.loader;
+  const { esc, fmtNum, fmtCompact, fmtSignedCompact, focusables } = GW.loader;
   const { renderRepoSparkline, renderWorkTypeMix, renderVelocityChart, renderCalendarRibbon } = GW.charts;
   const { renderRepoCards, renderMilestoneItems } = GW.chapters;
 
@@ -240,11 +240,13 @@
     const drawer = document.getElementById("repo-drawer");
     if (!drawer || drawer.hidden) return;
     drawer.hidden = true;
+    const tip = document.getElementById("floating-tooltip");
+    if (tip) tip.hidden = true;
     if (drawerKeyHandler) {
       document.removeEventListener("keydown", drawerKeyHandler);
       drawerKeyHandler = null;
     }
-    if (drawerOpener && typeof drawerOpener.focus === "function") {
+    if (drawerOpener?.isConnected && typeof drawerOpener.focus === "function") {
       drawerOpener.focus();
     }
     drawerOpener = null;
@@ -296,7 +298,14 @@
       if (e.target === drawer) closeRepoDrawer();
     };
     drawerKeyHandler = (e) => {
-      if (e.key === "Escape") closeRepoDrawer();
+      if (e.key === "Escape") { e.preventDefault(); closeRepoDrawer(); return; }
+      if (e.key !== "Tab" || typeof focusables !== "function") return;
+      const items = focusables(drawer);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (!items.includes(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", drawerKeyHandler);
   }

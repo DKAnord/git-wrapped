@@ -363,9 +363,14 @@
     out.meta = Object.assign({}, out.meta, {
       anonymized: true,
       title: clean(out.meta?.title || ""),
+      authorScope: clean(out.meta?.authorScope || ""),
       warnings: Array.isArray(out.meta?.warnings) ? out.meta.warnings.map(clean) : [],
     });
-    if (Array.isArray(out.repos)) out.repos.forEach((r) => { r.name = mapRepo(r.name); if (Array.isArray(r.topHighlights)) r.topHighlights = r.topHighlights.map(clean); });
+    if (Array.isArray(out.repos)) out.repos.forEach((r) => {
+      r.name = mapRepo(r.name);
+      if (Array.isArray(r.topHighlights)) r.topHighlights = r.topHighlights.map(clean);
+      if (Array.isArray(r.tags)) r.tags.forEach((t) => { if (t?.name) t.name = clean(t.name); if (t?.detail) t.detail = clean(t.detail); });
+    });
     if (Array.isArray(out.monthly)) out.monthly.forEach((m) => { if (m.topRepo) m.topRepo = mapRepo(m.topRepo); if (m.highlight) m.highlight = clean(m.highlight); });
     Object.values(out.calendarDetails || {}).forEach((d) => { if (Array.isArray(d?.repos)) d.repos = d.repos.map(mapRepo); if (d?.highlight) d.highlight = clean(d.highlight); });
     if (Array.isArray(out.biggestDays)) out.biggestDays.forEach((d) => { if (Array.isArray(d.repos)) d.repos = d.repos.map(mapRepo); if (d.highlight) d.highlight = clean(d.highlight); });
