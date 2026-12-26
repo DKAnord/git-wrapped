@@ -78,6 +78,20 @@
     return w;
   }
 
+  function redactRepoNames(text, repos, hide) {
+    let out = String(text || "");
+    if (!hide || !out) return out;
+    const entries = (Array.isArray(repos) ? repos : [])
+      .map((r, i) => [String((r && r.name) || ""), `Private Repo #${i + 1}`])
+      .filter(([raw]) => raw.length >= 2)
+      .sort((a, b) => b[0].length - a[0].length);
+    for (const [raw, mask] of entries) {
+      const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out.replace(new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`, "gi"), mask);
+    }
+    return out;
+  }
+
   function drawShareCard(canvas, report, options) {
     const ctx = canvas.getContext("2d");
     const W = 1200;
@@ -96,7 +110,8 @@
     const theme = CARD_THEMES[opts.theme === "light" ? "light" : "dark"];
     const hideRepos = Boolean(opts.hideRepos);
     const displayHandle = String(opts.handle || meta.handle || "@builder").trim() || "@builder";
-    const tagline = String(opts.tagline || "").trim() || arch.tagline || "Consistent craft, commit by commit.";
+    const rawTagline = String(opts.tagline || "").trim() || arch.tagline || "Consistent craft, commit by commit.";
+    const tagline = redactRepoNames(rawTagline, rep.repos, hideRepos);
 
     // Backdrop gradient, ambient glows, editorial dot grid
     const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -229,5 +244,5 @@
     }
   }
 
-  GW.card = { CARD_THEMES, roundRect, truncate, drawShareCard, downloadCardPng };
+  GW.card = { CARD_THEMES, roundRect, truncate, redactRepoNames, drawShareCard, downloadCardPng };
 })(window);

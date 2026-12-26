@@ -45,14 +45,22 @@
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
   const pctDelta = (cur, prev) => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : 0);
 
+  function normalizeIsoDate(raw) {
+    return String(raw || "")
+      .trim()
+      .replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)/, "$1T$2")
+      .replace(/\s+([+-]\d{2}):?(\d{2})$/, "$1:$2")
+      .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  }
+
   function getPasteCommand({ os = "posix", scope = "single", year = 2026 } = {}) {
     const y = clampYear(year);
     const fmt = `--no-merges --since="${y - 1}-01-01T00:00:00" --until="${y}-12-31T23:59:59" --pretty=format:">>>%H|%aI|%an|%s" --numstat`;
-    if (scope !== "multi") return `git log ${fmt}`;
+    if (scope !== "multi") return `git -c core.quotePath=false log ${fmt}`;
     if (os === "powershell") {
-      return `Get-ChildItem -Directory | Where-Object { Test-Path (Join-Path $_.FullName '.git') } | ForEach-Object { "===REPO:$($_.Name)==="; git -C $_.FullName log ${fmt} }`;
+      return `Get-ChildItem -Directory | Where-Object { Test-Path (Join-Path $_.FullName '.git') } | ForEach-Object { "===REPO:$($_.Name)==="; git -c core.quotePath=false -C $_.FullName log ${fmt} }`;
     }
-    return `for d in */.git; do [ -e "$d" ] || continue; r="\${d%/.git}"; echo "===REPO:$r==="; git -C "$r" log ${fmt}; done`;
+    return `for d in */.git; do [ -e "$d" ] || continue; r="\${d%/.git}"; echo "===REPO:$r==="; git -c core.quotePath=false -C "$r" log ${fmt}; done`;
   }
 
   function resolveExt(rawPath) {
@@ -72,7 +80,7 @@
     const hasAuthor = parts.length >= 4;
     const fullHash = parts[0].trim().toLowerCase();
     return {
-      fullHash, hash: fullHash.slice(0, 12), isoDate: parts[1].trim(),
+      fullHash, hash: fullHash.slice(0, 12), isoDate: normalizeIsoDate(parts[1]),
       author: hasAuthor ? cleanAuthor(parts[2]) : "",
       subject: scrub(hasAuthor ? parts.slice(3).join("|") : parts.slice(2).join("|")).replace(/\s+/g, " ").trim().slice(0, 160),
       repo, additions: 0, deletions: 0, filesChanged: 0, extStats: {},
@@ -109,11 +117,11 @@
         const hdr = parsePipeHeader(line, repo);
         if (hdr) { current = hdr; commits.push(current); continue; }
       }
-      const plain = line.match(/^([0-9a-f]{7,40})\s+(\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?)\s+(.+)$/i);
+      const plain = line.match(/^([0-9a-f]{7,40})\s+(\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:\s*(?:Z|[+-]\d{2}:?\d{2}))?)?)\s+(.+)$/i);
       if (plain) {
         const fullHash = plain[1].toLowerCase();
         current = {
-          fullHash, hash: fullHash.slice(0, 12), isoDate: plain[2].replace(" ", "T"),
+          fullHash, hash: fullHash.slice(0, 12), isoDate: normalizeIsoDate(plain[2]),
           author: "", subject: scrub(plain[3]).replace(/\s+/g, " ").trim().slice(0, 160),
           repo, additions: 0, deletions: 0, filesChanged: 0, extStats: {},
         };
@@ -272,10 +280,16 @@
       if (sub && r.topHighlights.length < 3 && !r.topHighlights.includes(sub)) r.topHighlights.push(sub);
       const wtKey = classifyWork(c.subject); workCounts[wtKey] += 1; r.workTypes[wtKey] += 1; repoMap.set(rName, r);
       const cm = c.subject.match(CONV_RE);
-      if (cm) { convCount += 1; const sc = cm[2]?.trim().toLowerCase().slice(0, 28); if (sc) scopeMap.set(sc, (scopeMap.get(sc) || 0) + 1); }
+      if (cm) {
+        convCount += 1;
+        const rawSc = scrub(cm[2] || "").trim().toLowerCase();
+        const sc = rawSc && !rawSc.includes("[redacted-") && rawSc.length <= 32 ? rawSc : "";
+        if (sc) scopeMap.set(sc, (scopeMap.get(sc) || 0) + 1);
+      }
       if (c.author) {
-        const a = authorMap.get(c.author) || { name: c.author, commits: 0, _days: new Set(), _repos: new Map() };
-        a.commits += 1; a._days.add(L.dateKey); a._repos.set(rName, (a._repos.get(rName) || 0) + 1); authorMap.set(c.author, a);
+        const aKey = c.author.toLowerCase();
+        const a = authorMap.get(aKey) || { name: c.author, commits: 0, _days: new Set(), _repos: new Map() };
+        a.commits += 1; a._days.add(L.dateKey); a._repos.set(rName, (a._repos.get(rName) || 0) + 1); authorMap.set(aKey, a);
       }
       for (const [ext, info] of Object.entries(c.extStats)) {
         const def = EXT_LANG[ext]; if (!def) continue;
